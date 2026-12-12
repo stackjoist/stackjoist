@@ -6,8 +6,8 @@ import type { Recipe, RecipeContext } from '../types.js';
 const dependencies = {
   cors: '^2.8.6',
   express: '^5.3.0',
-  helmet: '^8.3.0',
-  mongoose: '^9.11.4',
+  helmet: '^9.0.0',
+  mongoose: '^9.13.4',
   pino: '^10.4.0',
   'pino-http': '^11.0.0',
   zod: '^4.6.7',
@@ -19,14 +19,14 @@ const devDependencies = {
   '@types/express': '^5.0.6',
   '@types/node': '^22.20.5',
   '@types/supertest': '^7.2.1',
-  eslint: '^10.13.0',
-  'mongodb-memory-server': '^11.3.0',
-  prettier: '^3.9.10',
-  supertest: '^7.3.1',
+  eslint: '^10.17.0',
+  'mongodb-memory-server': '^12.0.0',
+  prettier: '^3.10.2',
+  supertest: '^7.3.2',
   tsx: '^4.23.15',
   typescript: '~6.0.3',
-  'typescript-eslint': '^8.72.0',
-  vitest: '^5.0.5',
+  'typescript-eslint': '^8.75.0',
+  vitest: '^5.1.2',
 };
 
 // pnpm (>= 10.26) only runs dependency install scripts that are explicitly allowed, and

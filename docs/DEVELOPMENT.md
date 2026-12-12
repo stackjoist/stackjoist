@@ -2,8 +2,8 @@
 
 ## Requirements
 
-- Node.js ≥ 22.12 (developed on 24.18.1)
-- pnpm 12 (`packageManager` field pins `pnpm@12.15.0`)
+- Node.js ≥ 22.12 (developed on 24.22.3)
+- pnpm 12 (`packageManager` field pins `pnpm@12.29.0`)
 - Git
 
 ## Setup
@@ -14,7 +14,7 @@ pnpm install
 
 ## Commands
 
-All verified on Windows 11, Node 24.18.1, pnpm 12.15.0 (2026-10-26).
+All verified on Windows 11, Node 24.22.3, pnpm 12.29.0 (2026-12-12).
 
 | Command                                                                   | What it does                                                                                                               |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
