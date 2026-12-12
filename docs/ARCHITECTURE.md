@@ -30,7 +30,7 @@ Allowed imports: `cli → commands → (recipes | addons | verify) → core`. `c
 
 ## Core concepts
 
-- **Plan.** Every mutating command first builds a `Plan` (ordered file and command operations) with no side effects. `--dry-run` prints it; the executor applies it.
+- **Plan.** Every mutating command first builds a `Plan` (ordered operations) with no side effects. `--dry-run` prints it; the executor applies it. Operations: `write` (create a new file, or with `replace` an existing one), `run` (a program, no shell), `expect-tree` (a directory must contain exactly the listed files with the listed sha256), `hoist` (move a directory's entries to the root, never over existing ones) and `remove` (delete an existing file and the directories it leaves empty). All paths are resolved inside the root and never through symlinks.
 - **Staging + atomic finalize.** New projects are generated into a fresh sibling directory `.<name>.stackjoist-<random>` on the same volume, then renamed to the target. On failure or cancellation only that staging directory (verified by a marker file) is removed.
 - **Install after finalize.** Dependency installation runs in the final target, not in staging, because pnpm can create links with absolute paths that a rename would break. A failed install keeps the generated files and prints the exact recovery command.
 - **Process execution.** All external commands go through `core/exec.ts` (execa, argument arrays, `shell: false`, timeouts, abort on cancel).
@@ -39,7 +39,10 @@ Allowed imports: `cli → commands → (recipes | addons | verify) → core`. `c
 
 ## Recipe system
 
-`Recipe { id, title, strategy: 'template' | 'upstream+overlay', compat, upstream?, options, plan(ctx), verify }`. Upstream generators run at an exact pinned version with `--skip-install` and no git; config edits are syntax-aware with shape preconditions and fail clearly on unexpected structure. A scheduled CI canary regenerates against newer upstream versions.
+`Recipe { id, title, description, packageManagers, plan(ctx), nextSteps(ctx), verify }`. Two strategies exist, both expressed only through the plan:
+
+- **Template** (`express-mongoose`): first-party files from `assets/templates/<id>/` plus a `package.json` generated in code (ADR-012).
+- **Upstream + overlay** (`vite-react`): the generator runs at an exact pinned version, without install or git, into a subdirectory of the staging directory; its output must match the sha256 manifest in `src/recipes/<id>/upstream.ts` exactly; then it is hoisted to the root and overlay files from `assets/templates/<id>/` replace, add or remove whole files (ADR-016). _(planned, P7)_ A scheduled CI canary regenerates against newer upstream versions.
 
 ## Add-on system
 

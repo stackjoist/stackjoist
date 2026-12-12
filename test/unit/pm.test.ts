@@ -6,6 +6,7 @@ import {
   assertSupported,
   detectFromLockfiles,
   detectFromUserAgent,
+  execPackageCommand,
   installCommand,
 } from '../../src/core/pm.js';
 import { tempDir } from '../helpers.js';
@@ -54,5 +55,21 @@ describe('assertSupported', () => {
 describe('installCommand', () => {
   it('uses an argument array, never a shell string', () => {
     expect(installCommand('pnpm')).toEqual({ file: 'pnpm', args: ['install'] });
+  });
+});
+
+describe('execPackageCommand', () => {
+  it('runs a pinned package binary with npm exec, never prompting', () => {
+    expect(execPackageCommand('npm', 'create-vite@9.4.0', ['app', '--flag'])).toEqual({
+      file: 'npm',
+      args: ['exec', '--yes', '--', 'create-vite@9.4.0', 'app', '--flag'],
+    });
+  });
+
+  it('uses pnpm dlx for pnpm', () => {
+    expect(execPackageCommand('pnpm', 'create-vite@9.4.0', ['app'])).toEqual({
+      file: 'pnpm',
+      args: ['dlx', 'create-vite@9.4.0', 'app'],
+    });
   });
 });

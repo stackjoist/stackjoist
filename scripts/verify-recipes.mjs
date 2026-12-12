@@ -1,7 +1,7 @@
 // Full recipe verification: generate each recipe with each package manager using the
 // built CLI, install for real, then run the generated project's own checks.
 // Usage: node scripts/verify-recipes.mjs [--recipe <id>] [--pm npm|pnpm] [--keep]
-import { mkdtemp, rm } from 'node:fs/promises';
+import { access, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -62,13 +62,18 @@ for (const recipe of selected) {
             timeoutMs: 15 * 60_000,
           })),
         );
-        if (hasDocker) {
+        const hasCompose = await access(path.join(project, 'docker-compose.yml')).then(
+          () => true,
+          () => false,
+        );
+        // Only recipes that ship a Compose file get this check.
+        if (hasCompose && hasDocker) {
           const compose = await execa('docker', ['compose', 'config', '--quiet'], {
             cwd: project,
             reject: false,
           });
           rows.push({ name: 'docker compose config', status: compose.failed ? 'FAIL' : 'PASS' });
-        } else {
+        } else if (hasCompose) {
           rows.push({
             name: 'docker compose config',
             status: 'BLOCKED',

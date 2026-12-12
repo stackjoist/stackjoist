@@ -2,11 +2,11 @@
 
 Scaffold verified TypeScript projects, add capabilities to existing ones, and install a versioned AI development workflow for coding agents.
 
-> **Status: early development, not yet published to npm.** One template is available: `express-mongoose` (Express 5 + MongoDB/Mongoose API), verified with npm and pnpm on Windows. The `add` command offers `ai-workflows` (Claude Code skills, subagents and safety hooks) and `ci-github`. More templates are in progress; see [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: early development, not yet published to npm.** Two templates are available: `express-mongoose` (Express 5 + MongoDB/Mongoose API) and `vite-react` (Vite + React + TypeScript + Tailwind CSS single-page app with light/dark/system themes, Vitest and Playwright + axe), both verified with npm and pnpm on Windows. The `add` command offers `ai-workflows` (Claude Code skills, subagents and safety hooks) and `ci-github`. More templates are in progress; see [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Planned for v0.1
 
-- Templates still to come: Vite + React + Tailwind CSS, Next.js + Tailwind CSS, NestJS + PostgreSQL + Prisma.
+- Templates still to come: Next.js + Tailwind CSS, NestJS + PostgreSQL + Prisma.
 
 Supported today: npm and pnpm, Node.js 22.12 or newer. The planned items above are not available yet. See [docs/PRD.md](docs/PRD.md) for scope and [docs/TASKS.md](docs/TASKS.md) for status.
 
@@ -29,6 +29,8 @@ npx create-stackjoist add ci-github
 Useful flags for `create`: `--template <id>`, `--pm npm|pnpm`, `--yes` (never prompt), `--dry-run` (show the plan, write nothing), `--no-install`, `--no-git`, `--json`.
 
 Exit codes: `0` success, `1` unexpected error, `2` invalid usage, `3` failed precondition (for example, a non-empty target directory), `4` an external tool failed, `130` cancelled.
+
+`vite-react` starts from the official `create-vite` generator at a pinned version, so creating it needs network access to the npm registry.
 
 ## Safety
 

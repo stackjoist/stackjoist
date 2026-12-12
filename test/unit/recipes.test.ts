@@ -3,6 +3,8 @@ import type { WriteFileOp } from '../../src/core/plan.js';
 import { templateOps } from '../../src/recipes/assets.js';
 import { databaseName, expressMongoose } from '../../src/recipes/express-mongoose/recipe.js';
 import { recipes } from '../../src/recipes/registry.js';
+import { viteReact } from '../../src/recipes/vite-react/recipe.js';
+import { UPSTREAM } from '../../src/recipes/vite-react/upstream.js';
 
 function writes(ops: { kind: string }[]): WriteFileOp[] {
   return ops.filter((op): op is WriteFileOp => op.kind === 'write');
@@ -95,5 +97,67 @@ describe('express-mongoose recipe', () => {
     ['app_1', 'app_1'],
   ])('database name for %s is %s', (project, db) => {
     expect(databaseName(project)).toBe(db);
+  });
+});
+
+describe('vite-react recipe', () => {
+  it.each(['npm', 'pnpm'] as const)('runs the pinned generator with %s first', async (pm) => {
+    const [first] = (await viteReact.plan({ projectName: 'web', packageManager: pm })).ops;
+    expect(first?.kind).toBe('run');
+    if (first?.kind !== 'run') return;
+    expect(first.file).toBe(pm);
+    expect(first.args).toContain(`create-vite@${UPSTREAM.version}`);
+    expect(first.args).toContain(UPSTREAM.dir);
+    expect(first.args).toContain('--no-interactive');
+    expect(UPSTREAM.version).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it('checks the upstream output before touching it', async () => {
+    const kinds = (await viteReact.plan({ projectName: 'web', packageManager: 'npm' })).ops.map(
+      (op) => op.kind,
+    );
+    expect(kinds.slice(0, 3)).toEqual(['run', 'expect-tree', 'hoist']);
+  });
+
+  it('replaces and removes only upstream files, and creates only new ones', async () => {
+    const { ops } = await viteReact.plan({ projectName: 'web', packageManager: 'npm' });
+    for (const op of ops) {
+      if (op.kind === 'remove') expect(UPSTREAM.files, op.path).toHaveProperty([op.path]);
+      if (op.kind === 'write') {
+        expect(op.path in UPSTREAM.files, op.path).toBe(op.replace === true);
+      }
+    }
+    const paths = ops.flatMap((op) =>
+      op.kind === 'write' || op.kind === 'remove' ? [op.path] : [],
+    );
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+
+  it('writes a manifest with every verify script and no placeholders left', async () => {
+    const ops = writes(
+      (await viteReact.plan({ projectName: 'my-web', packageManager: 'pnpm' })).ops,
+    );
+    const manifest = JSON.parse(text(ops.find((op) => op.path === 'package.json'))) as {
+      name: string;
+      scripts: Record<string, string>;
+    };
+    expect(manifest.name).toBe('my-web');
+    for (const step of viteReact.verify) expect(manifest.scripts).toHaveProperty(step.script);
+    expect(text(ops.find((op) => op.path === 'index.html'))).toContain('<title>my-web</title>');
+    expect(text(ops.find((op) => op.path === 'README.md'))).toContain('pnpm run dev');
+    for (const op of ops.filter((o) => typeof o.content === 'string')) {
+      expect(text(op), op.path).not.toMatch(/\{\{\w+\}\}/);
+    }
+  });
+
+  it('uses the same storage key in the inline script and in theme.ts', async () => {
+    const ops = writes((await viteReact.plan({ projectName: 'web', packageManager: 'npm' })).ops);
+    const key = /THEME_STORAGE_KEY = '(\w+)'/.exec(
+      text(ops.find((op) => op.path === 'src/theme.ts')),
+    )?.[1];
+    expect(key).toBeDefined();
+    expect(text(ops.find((op) => op.path === 'index.html'))).toContain(
+      `localStorage.getItem('${key ?? ''}')`,
+    );
   });
 });

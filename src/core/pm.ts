@@ -61,6 +61,20 @@ export function installCommand(pm: PackageManagerId): { file: string; args: stri
   return { file: pm, args: ['install'] };
 }
 
+/**
+ * Runs a package's binary without installing it into a project, e.g.
+ * `npm exec --yes -- create-vite@9.4.0 …`. `spec` must carry an exact version.
+ */
+export function execPackageCommand(
+  pm: PackageManagerId,
+  spec: string,
+  args: readonly string[],
+): { file: string; args: string[] } {
+  return pm === 'pnpm'
+    ? { file: 'pnpm', args: ['dlx', spec, ...args] }
+    : { file: 'npm', args: ['exec', '--yes', '--', spec, ...args] };
+}
+
 export function runScriptCommand(
   pm: PackageManagerId,
   script: string,

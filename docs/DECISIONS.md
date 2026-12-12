@@ -108,3 +108,19 @@ Format: context, decision, alternatives, consequences, status. The original base
 - **Date:** 2026-10-26 · **Status:** Accepted
 - **Decision:** The `ci-github` add-on pins actions/checkout v7.0.1, actions/setup-node v7.1.0 and pnpm/action-setup v6.1.0 to full commit SHAs (verified via the GitHub API) with the version in a comment, uses `permissions: contents: read` and `persist-credentials: false`.
 - **Consequences:** A moved tag cannot change what runs; updating actions is a deliberate change.
+
+## ADR-016 — Upstream + overlay with a hash manifest of the generator output
+
+- **Date:** 2026-12-12 · **Status:** Accepted
+- **Context:** The approved architecture runs upstream generators at an exact version and overlays StackJoist's files. Editing upstream files "syntax-aware" needs parsers per file type, and silent upstream changes could make an overlay produce a broken project.
+- **Decision:** A recipe pins the generator version and stores the sha256 of every file it writes (`src/recipes/<id>/upstream.ts`). Generation runs the generator into a subdirectory of the staging directory, then an `expect-tree` step requires an exact match (no missing, changed or extra files) before `hoist` moves the files to the root. Overlay files then `replace` (must exist) or `create` (must not exist) files, and `remove` deletes unused upstream files. `scripts/upstream-manifest.mjs` regenerates the manifest after a deliberate version bump. The generator runs through the selected package manager (`npm exec --yes --` or `pnpm dlx`).
+- **Alternatives:** syntax-aware edits with shape checks (more code, still fragile); vendoring upstream files as a first-party template (no network, but StackJoist would own every upstream file and drift from upstream).
+- **Consequences:** Any upstream change, including a tampered download, stops generation with a clear error and leaves nothing behind. Whole files are replaced, so overlays stay simple. Creating an upstream-based project needs network access to the npm registry. Bumping the generator is a deliberate change: new manifest, overlay review, full recipe verification.
+
+## ADR-017 — Vite recipe keeps create-vite's TypeScript 7 + oxlint toolchain
+
+- **Date:** 2026-12-12 · **Status:** Accepted (owner approved 2026-12-12)
+- **Context:** create-vite 9.4.0's `react-ts` template uses TypeScript ~7.0.2 and oxlint. StackJoist itself and the Express recipe use TypeScript 6 + ESLint because `typescript-eslint` does not support TS 7 yet (ADR-008).
+- **Decision:** Keep upstream's toolchain in the generated Vite project. The overlay adds Tailwind 4, Prettier, Vitest + Testing Library (jsdom) and Playwright + axe; `lint` runs `oxlint --deny-warnings`.
+- **Alternatives:** downgrade to TS 6 + ESLint for uniformity (large overlay working against upstream); first-party template (see ADR-016).
+- **Consequences:** Recipes differ in lint and TypeScript tooling. Generated projects are independent, so this affects only documentation and the AI workflow's lint guidance (which runs the project's own `lint` script).

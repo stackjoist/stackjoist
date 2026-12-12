@@ -1,7 +1,9 @@
-import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CancelledError, ExternalToolError } from '../../src/core/errors.js';
+import { CancelledError, ExternalToolError, PreconditionError } from '../../src/core/errors.js';
 import { describePlan, executePlan, type Plan } from '../../src/core/plan.js';
 import { failResult, fakeRunner, tempDir } from '../helpers.js';
 
@@ -54,5 +56,118 @@ describe('executePlan', () => {
     const root = await tempDir();
     const bad: Plan = { ops: [{ kind: 'run', label: 'x', file: 'x', args: [], cwd: '../' }] };
     await expect(executePlan(bad, { root, runner: fakeRunner() })).rejects.toThrow(/outside/);
+  });
+});
+
+describe('upstream overlay operations', () => {
+  const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+
+  async function upstream(files: Record<string, string>): Promise<string> {
+    const root = await tempDir();
+    for (const [file, content] of Object.entries(files)) {
+      await mkdir(path.dirname(path.join(root, 'up', file)), { recursive: true });
+      await writeFile(path.join(root, 'up', file), content);
+    }
+    return root;
+  }
+
+  const expected = (files: Record<string, string>) =>
+    Object.fromEntries(Object.entries(files).map(([file, text]) => [file, sha256(text)]));
+
+  it('checks, hoists, replaces and removes', async () => {
+    const files = { 'a.txt': 'a', 'src/old.css': 'x', 'src/main.ts': 'm' };
+    const root = await upstream(files);
+    await executePlan(
+      {
+        ops: [
+          { kind: 'expect-tree', dir: 'up', source: 'gen@1.0.0', files: expected(files) },
+          { kind: 'hoist', from: 'up' },
+          { kind: 'write', path: 'a.txt', content: 'A', replace: true },
+          { kind: 'remove', path: 'src/old.css' },
+        ],
+      },
+      { root, runner: fakeRunner() },
+    );
+    expect(await readFile(path.join(root, 'a.txt'), 'utf8')).toBe('A');
+    expect(await readFile(path.join(root, 'src', 'main.ts'), 'utf8')).toBe('m');
+    expect(existsSync(path.join(root, 'up'))).toBe(false);
+    expect(existsSync(path.join(root, 'src', 'old.css'))).toBe(false);
+  });
+
+  it('removes directories a removal leaves empty', async () => {
+    const root = await upstream({ 'assets/img/logo.svg': '<svg/>' });
+    await executePlan(
+      {
+        ops: [
+          { kind: 'hoist', from: 'up' },
+          { kind: 'remove', path: 'assets/img/logo.svg' },
+        ],
+      },
+      { root, runner: fakeRunner() },
+    );
+    expect(existsSync(path.join(root, 'assets'))).toBe(false);
+    expect(existsSync(root)).toBe(true);
+  });
+
+  it.each([
+    ['changed', { 'a.txt': 'changed' }, /changed: a\.txt/],
+    ['missing', {}, /missing: a\.txt/],
+    ['unexpected', { 'a.txt': 'a', 'b.txt': 'b' }, /unexpected: b\.txt/],
+  ])('refuses %s upstream output', async (_case, actual, message) => {
+    const root = await upstream(actual);
+    await mkdir(path.join(root, 'up'), { recursive: true });
+    const op = {
+      kind: 'expect-tree',
+      dir: 'up',
+      source: 'gen@1.0.0',
+      files: expected({ 'a.txt': 'a' }),
+    } as const;
+    const error = await executePlan({ ops: [op] }, { root, runner: fakeRunner() }).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(PreconditionError);
+    expect((error as Error).message).toMatch(message);
+    expect((error as Error).message).toContain('gen@1.0.0');
+  });
+
+  it('never hoists over an existing entry', async () => {
+    const root = await upstream({ 'a.txt': 'upstream' });
+    await writeFile(path.join(root, 'a.txt'), 'ours');
+    await expect(
+      executePlan({ ops: [{ kind: 'hoist', from: 'up' }] }, { root, runner: fakeRunner() }),
+    ).rejects.toThrow(/already exists/);
+    expect(await readFile(path.join(root, 'a.txt'), 'utf8')).toBe('ours');
+  });
+
+  it('refuses to replace or remove a file that does not exist', async () => {
+    const root = await tempDir();
+    await expect(
+      executePlan(
+        { ops: [{ kind: 'write', path: 'x.txt', content: 'x', replace: true }] },
+        { root, runner: fakeRunner() },
+      ),
+    ).rejects.toThrow(/Cannot replace x\.txt/);
+    expect(existsSync(path.join(root, 'x.txt'))).toBe(false);
+    await expect(
+      executePlan({ ops: [{ kind: 'remove', path: 'x.txt' }] }, { root, runner: fakeRunner() }),
+    ).rejects.toThrow(/Cannot remove x\.txt/);
+  });
+
+  it('describes every operation kind', () => {
+    expect(
+      describePlan({
+        ops: [
+          { kind: 'expect-tree', dir: 'up', source: 'gen@1.0.0', files: { a: 'h' } },
+          { kind: 'hoist', from: 'up' },
+          { kind: 'write', path: 'a', content: '', replace: true },
+          { kind: 'remove', path: 'b' },
+        ],
+      }),
+    ).toEqual([
+      'check   up/ matches gen@1.0.0 (1 files)',
+      'move    up/* to the project root',
+      'replace a',
+      'remove  b',
+    ]);
   });
 });

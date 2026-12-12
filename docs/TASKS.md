@@ -10,7 +10,7 @@ Status values: Todo / In Progress / Blocked / Done. Phases follow the approved b
 | P1    | CLI core                                                                                                                     | P0         | Done   |
 | P2    | Recipe engine + Express + MongoDB + Mongoose                                                                                 | P1         | Done   |
 | P3    | Add-on engine + `ai-workflows` (Claude Code) + `ci-github`                                                                   | P1         | Done   |
-| P4    | Vite + React + TS + Tailwind                                                                                                 | P2         | Todo   |
+| P4    | Vite + React + TS + Tailwind                                                                                                 | P2         | Done   |
 | P5    | Next.js + TS + Tailwind                                                                                                      | P4         | Todo   |
 | P6    | NestJS + PostgreSQL + Prisma 7.x                                                                                             | P2         | Todo   |
 | P7    | CI, docs, release readiness v0.1 (no publish)                                                                                | P2–P6      | Todo   |
@@ -75,7 +75,22 @@ Status values: Todo / In Progress / Blocked / Done. Phases follow the approved b
 | T3.7 | `ci-github` add-on                   | `.github/workflows/ci.yml` for npm/pnpm running the scripts the project actually has; least-privilege permissions                                                                                                                                                                                               | fixture tests        | Done   |
 | T3.8 | Docs                                 | AI-WORKFLOWS.md updated to the implemented state, with a manual checklist                                                                                                                                                                                                                                       | review               | Done   |
 
-## P4–P7
+## P4 — Vite + React + TypeScript + Tailwind
+
+**Goal:** the first upstream + overlay recipe, verified end to end including a browser.
+**Non-goals:** routing, data fetching, state libraries, Firefox/WebKit E2E, a CI E2E job (P7), a generator canary (P7).
+
+| ID   | Task                     | Acceptance criteria                                                                                                                                                                                                      | Verification                   | Status |
+| ---- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ | ------ |
+| T4.1 | Upstream plan operations | `expect-tree` (exact sha256 match, clear error naming missing/changed/unexpected files), `hoist` (never over existing entries), `write` with `replace` (target must exist), `remove` (also removes emptied dirs)         | unit tests on temp dirs        | Done   |
+| T4.2 | Pinned generator         | create-vite 9.4.0 via `npm exec --yes --` / `pnpm dlx`; manifest of all 18 output files; `scripts/upstream-manifest.mjs` to regenerate it                                                                                | unit tests; npm + pnpm runs    | Done   |
+| T4.3 | Overlay                  | Tailwind 4 (`@tailwindcss/vite`); light/dark/system theme with no flash on load; accessible example page (landmarks, skip link, focus styles, native radio group, live region); Prettier; unused demo assets removed     | generated project's checks     | Done   |
+| T4.4 | Generated-project tests  | Vitest + Testing Library (theme logic, counter, theme switching, persistence, system mode); Playwright + axe (WCAG 2.2 AA tags) at 375/768/1280 px: heading, overflow, light + dark axe, system mode, no-flash, keyboard | run inside generated project   | Done   |
+| T4.5 | Registration + scripts   | `vite-react` in the registry; verify steps typecheck, lint, format, test, build, e2e:install, e2e; `verify-recipes` checks Compose only where a Compose file exists; pack smoke dry-runs the recipe from the tarball     | `pnpm check`, `pnpm test:pack` | Done   |
+| T4.6 | Full recipe verification | npm and pnpm in temp dirs: create + install → all verify steps PASS                                                                                                                                                      | `pnpm test:recipes`            | Done   |
+| T4.7 | Docs                     | ADR-016, ADR-017, COMPATIBILITY, ARCHITECTURE, SECURITY, TESTING, DEVELOPMENT, README                                                                                                                                    | review                         | Done   |
+
+## P5–P7
 
 Detailed tasks are written at the start of each phase. Summary acceptance criteria live in [PRD.md](PRD.md#acceptance-criteria-v01).
 

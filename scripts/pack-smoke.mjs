@@ -40,6 +40,10 @@ try {
     const file = `assets/templates/express-mongoose/${asset}`;
     check(files.includes(file), `tarball contains ${file}`);
   }
+  for (const asset of ['_gitignore', '.prettierrc.json', 'index.html', 'e2e/app.spec.ts']) {
+    const file = `assets/templates/vite-react/${asset}`;
+    check(files.includes(file), `tarball contains ${file}`);
+  }
   // Template files are shipped on purpose (including their tests); everything else is checked.
   const forbidden = files.filter(
     (f) =>
@@ -105,6 +109,24 @@ try {
   check(
     demoFiles.includes('.gitignore') && demoFiles.includes('package.json'),
     'installed package generates express-mongoose',
+  );
+
+  // A dry run needs no network, but builds the full plan from the installed templates.
+  const vitePlan = await bin('create-stackjoist', [
+    'web',
+    '--template',
+    'vite-react',
+    '--pm',
+    'pnpm',
+    '--dry-run',
+    '--json',
+  ]);
+  const planned = vitePlan.exitCode === 0 ? JSON.parse(vitePlan.stdout).plan : [];
+  check(
+    planned.some((line) => line.includes('create-vite@')) &&
+      planned.includes('replace src/App.tsx') &&
+      planned.includes('create  e2e/app.spec.ts'),
+    'installed package plans vite-react (dry run)',
   );
 
   const added = await bin('stackjoist', ['add', 'ai-workflows', '--yes', '--json']);
