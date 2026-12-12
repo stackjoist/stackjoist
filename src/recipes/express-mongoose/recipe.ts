@@ -19,7 +19,7 @@ const devDependencies = {
   '@types/express': '^5.0.6',
   '@types/node': '^22.20.5',
   '@types/supertest': '^7.2.1',
-  eslint: '^10.17.0',
+  eslint: '^10.16.0',
   'mongodb-memory-server': '^12.0.0',
   prettier: '^3.10.2',
   supertest: '^7.3.2',

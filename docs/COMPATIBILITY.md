@@ -24,4 +24,5 @@ Versions checked with `npm view` on 2026-10-26 and refreshed on 2026-12-12. "Pin
 ## Known upstream facts
 
 - create-vite 9.4.0 (2026-12-12) generates TypeScript 7 and oxlint instead of ESLint for `react-ts`; the Vite recipe keeps both (ADR-017), so its toolchain differs from the Express recipe (TS 6 + ESLint, ADR-008).
+- pnpm 12.29 refuses packages published within its `minimumReleaseAge` window and offers to write `minimumReleaseAgeExclude` entries. StackJoist never commits such exclusions: version floors are set to releases older than the window (for example eslint ^10.16.0 on 2026-12-12, while 10.17.0 was one day old).
 - `prisma`'s `latest` dist-tag pointed to `8.0.0-rc.27` on 2026-10-26; StackJoist pins the 7.x stable line (ADR-002).
