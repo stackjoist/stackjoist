@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 4173
+// Override with E2E_PORT if this port is taken on your machine.
+const PORT = Number(process.env['E2E_PORT'] ?? 4173)
 const BASE_URL = `http://127.0.0.1:${PORT}`
 const isCI = Boolean(process.env['CI'])
 
@@ -44,6 +45,8 @@ export default defineConfig({
   webServer: {
     command: `node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: BASE_URL,
-    reuseExistingServer: !isCI,
+    // Always start our own server: reusing whatever listens on PORT could test a
+    // different app. If the port is taken, Playwright fails with a clear error.
+    reuseExistingServer: false,
   },
 })

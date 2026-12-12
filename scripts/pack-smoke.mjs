@@ -44,6 +44,10 @@ try {
     const file = `assets/templates/vite-react/${asset}`;
     check(files.includes(file), `tarball contains ${file}`);
   }
+  for (const asset of ['_gitignore', '.prettierrc.json', 'app/layout.tsx', 'e2e/home.spec.ts']) {
+    const file = `assets/templates/nextjs/${asset}`;
+    check(files.includes(file), `tarball contains ${file}`);
+  }
   // Template files are shipped on purpose (including their tests); everything else is checked.
   const forbidden = files.filter(
     (f) =>
@@ -127,6 +131,23 @@ try {
       planned.includes('replace src/App.tsx') &&
       planned.includes('create  e2e/app.spec.ts'),
     'installed package plans vite-react (dry run)',
+  );
+
+  const nextPlan = await bin('create-stackjoist', [
+    'site',
+    '--template',
+    'nextjs',
+    '--pm',
+    'npm',
+    '--dry-run',
+    '--json',
+  ]);
+  const nextPlanned = nextPlan.exitCode === 0 ? JSON.parse(nextPlan.stdout).plan : [];
+  check(
+    nextPlanned.some((line) => line.includes('create-next-app@')) &&
+      nextPlanned.includes('replace app/layout.tsx') &&
+      nextPlanned.includes('create  e2e/home.spec.ts'),
+    'installed package plans nextjs (dry run)',
   );
 
   const added = await bin('stackjoist', ['add', 'ai-workflows', '--yes', '--json']);

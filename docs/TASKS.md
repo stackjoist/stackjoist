@@ -11,7 +11,7 @@ Status values: Todo / In Progress / Blocked / Done. Phases follow the approved b
 | P2    | Recipe engine + Express + MongoDB + Mongoose                                                                                 | P1         | Done   |
 | P3    | Add-on engine + `ai-workflows` (Claude Code) + `ci-github`                                                                   | P1         | Done   |
 | P4    | Vite + React + TS + Tailwind                                                                                                 | P2         | Done   |
-| P5    | Next.js + TS + Tailwind                                                                                                      | P4         | Todo   |
+| P5    | Next.js + TS + Tailwind                                                                                                      | P4         | Done   |
 | P6    | NestJS + PostgreSQL + Prisma 7.x                                                                                             | P2         | Todo   |
 | P7    | CI, docs, release readiness v0.1 (no publish)                                                                                | P2–P6      | Todo   |
 | P8    | Multi-agent: Codex + Google Antigravity adapters; expanded skills library (UI/UX design, and more, owner request 2026-10-26) | P3         | Todo   |
@@ -90,7 +90,23 @@ Status values: Todo / In Progress / Blocked / Done. Phases follow the approved b
 | T4.6 | Full recipe verification | npm and pnpm in temp dirs: create + install → all verify steps PASS                                                                                                                                                      | `pnpm test:recipes`            | Done   |
 | T4.7 | Docs                     | ADR-016, ADR-017, COMPATIBILITY, ARCHITECTURE, SECURITY, TESTING, DEVELOPMENT, README                                                                                                                                    | review                         | Done   |
 
-## P5–P7
+## P5 — Next.js + TypeScript + Tailwind
+
+**Goal:** the second upstream + overlay recipe, at the same quality bar as P4, after refreshing dependency versions (owner request 2026-12-12).
+**Non-goals:** API routes, data fetching, auth, a merge strategy for `AGENTS.md` (follow-up), Firefox/WebKit E2E, CI E2E job (P7).
+
+| ID   | Task                     | Acceptance criteria                                                                                                                                                                                     | Verification                 | Status |
+| ---- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------ |
+| T5.0 | Dependency refresh       | StackJoist and Express recipe on current versions (helmet 9, mongodb-memory-server 12, mongoose 9.13, …); pnpm 12.29 with its minimum-release-age policy intact (no exclusions)                         | `pnpm check`; Express recipe | Done   |
+| T5.1 | Shared upstream helpers  | `src/recipes/upstream.ts` (`Upstream`, `upstreamOps`, `overlayOps`, `removeOps`); vite-react uses it                                                                                                    | unit tests                   | Done   |
+| T5.2 | Pinned generator         | create-next-app 16.5.1 with every option explicit (saved preferences cannot change output); manifest of 17 files; identical output via npm exec and pnpm dlx                                            | unit tests; npm + pnpm runs  | Done   |
+| T5.3 | Overlay                  | Upstream AGENTS.md/next.config kept (ADR-018); system fonts instead of Google Fonts; SSR-safe light/dark/system theme (`useSyncExternalStore`, inline head script, no flash); accessible page; Prettier | generated project's checks   | Done   |
+| T5.4 | Generated-project tests  | Vitest + Testing Library (theme logic incl. inline script, page, persistence, system mode); Playwright + axe at 375/768/1280 px incl. console errors, no-flash, keyboard; `next typegen` before `tsc`   | run inside generated project | Done   |
+| T5.5 | Registration + scripts   | `nextjs` in the registry; pack smoke dry-runs it; our verification runs set `NEXT_TELEMETRY_DISABLED=1`                                                                                                 | `pnpm check`                 | Done   |
+| T5.6 | Full recipe verification | All three recipes with npm and pnpm: every verify step PASS                                                                                                                                             | `pnpm test:recipes`          | Done   |
+| T5.7 | Docs                     | ADR-018, COMPATIBILITY, ARCHITECTURE, SECURITY, TESTING, README, PROGRESS                                                                                                                               | review                       | Done   |
+
+## P6–P7
 
 Detailed tasks are written at the start of each phase. Summary acceptance criteria live in [PRD.md](PRD.md#acceptance-criteria-v01).
 

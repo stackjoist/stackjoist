@@ -13,17 +13,17 @@ Requirements: Node.js 22.12 or newer and {{packageManager}}.
 
 ## Scripts
 
-| Script                    | Purpose                                                                 |
-| ------------------------- | ----------------------------------------------------------------------- |
-| `dev`                     | Development server with hot reload                                      |
-| `build`                   | Type-check (`tsc -b`) and build to `dist/`                              |
-| `preview`                 | Serve the production build                                              |
-| `typecheck`               | Type-check app, config and end-to-end test code                         |
-| `lint`                    | Oxlint (warnings fail the run)                                          |
-| `format` / `format:check` | Prettier                                                                |
-| `test`                    | Unit and component tests (Vitest + Testing Library, jsdom)              |
-| `e2e:install`             | Download the Chromium build Playwright uses (once, about 150 MB)        |
-| `e2e`                     | Playwright + axe at mobile, tablet and desktop sizes; run `build` first |
+| Script                    | Purpose                                                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dev`                     | Development server with hot reload                                                                                                          |
+| `build`                   | Type-check (`tsc -b`) and build to `dist/`                                                                                                  |
+| `preview`                 | Serve the production build                                                                                                                  |
+| `typecheck`               | Type-check app, config and end-to-end test code                                                                                             |
+| `lint`                    | Oxlint (warnings fail the run)                                                                                                              |
+| `format` / `format:check` | Prettier                                                                                                                                    |
+| `test`                    | Unit and component tests (Vitest + Testing Library, jsdom)                                                                                  |
+| `e2e:install`             | Download the Chromium build Playwright uses (once, about 150 MB)                                                                            |
+| `e2e`                     | Playwright + axe at mobile, tablet and desktop sizes; run `build` first. Starts its own server; set `E2E_PORT` if the default port is taken |
 
 ## Theme
 

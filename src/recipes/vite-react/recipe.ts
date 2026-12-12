@@ -1,7 +1,6 @@
-import type { PlanOp } from '../../core/plan.js';
-import { execPackageCommand } from '../../core/pm.js';
 import { templateOps } from '../assets.js';
 import type { Recipe, RecipeContext } from '../types.js';
+import { overlayOps, removeOps, upstreamOps } from '../upstream.js';
 import { UPSTREAM } from './upstream.js';
 
 // Version ranges the generated project was verified with (see docs/COMPATIBILITY.md).
@@ -42,8 +41,6 @@ const REMOVED = [
   'src/assets/vite.svg',
 ] as const;
 
-const GENERATE_TIMEOUT_MS = 5 * 60_000;
-
 function packageJson({ projectName }: RecipeContext): string {
   const manifest = {
     name: projectName,
@@ -76,35 +73,18 @@ export const viteReact: Recipe = {
   description: `SPA: create-vite ${UPSTREAM.version} (react-ts) + Tailwind 4, themes, Vitest, Playwright + axe`,
   packageManagers: ['npm', 'pnpm'],
   async plan(ctx) {
-    const generate = execPackageCommand(
-      ctx.packageManager,
-      `${UPSTREAM.package}@${UPSTREAM.version}`,
-      [UPSTREAM.dir, ...UPSTREAM.args],
-    );
     const overlay = await templateOps('vite-react', {
       substitute: ['README.md', 'index.html'],
       values: { projectName: ctx.projectName, packageManager: ctx.packageManager },
     });
-    const ops: PlanOp[] = [
-      {
-        kind: 'run',
-        label: `Generating the base project with ${UPSTREAM.package}@${UPSTREAM.version}`,
-        file: generate.file,
-        args: generate.args,
-        timeoutMs: GENERATE_TIMEOUT_MS,
-      },
-      {
-        kind: 'expect-tree',
-        dir: UPSTREAM.dir,
-        source: `${UPSTREAM.package}@${UPSTREAM.version}`,
-        files: UPSTREAM.files,
-      },
-      { kind: 'hoist', from: UPSTREAM.dir },
-      ...REMOVED.map((path) => ({ kind: 'remove' as const, path })),
-      { kind: 'write', path: 'package.json', content: packageJson(ctx), replace: true },
-      ...overlay.map((op) => (op.path in UPSTREAM.files ? { ...op, replace: true } : op)),
-    ];
-    return { ops };
+    return {
+      ops: [
+        ...upstreamOps(UPSTREAM, ctx.packageManager),
+        ...removeOps(REMOVED),
+        { kind: 'write', path: 'package.json', content: packageJson(ctx), replace: true },
+        ...overlayOps(UPSTREAM, overlay),
+      ],
+    };
   },
   nextSteps: ({ packageManager }) => [
     `${packageManager} run dev`,

@@ -1,0 +1,12 @@
+.next/
+out/
+build/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+next-env.d.ts
+# Written and updated by `next dev` (Next.js agent rules).
+AGENTS.md
+pnpm-lock.yaml
+package-lock.json

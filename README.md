@@ -2,11 +2,11 @@
 
 Scaffold verified TypeScript projects, add capabilities to existing ones, and install a versioned AI development workflow for coding agents.
 
-> **Status: early development, not yet published to npm.** Two templates are available: `express-mongoose` (Express 5 + MongoDB/Mongoose API) and `vite-react` (Vite + React + TypeScript + Tailwind CSS single-page app with light/dark/system themes, Vitest and Playwright + axe), both verified with npm and pnpm on Windows. The `add` command offers `ai-workflows` (Claude Code skills, subagents and safety hooks) and `ci-github`. More templates are in progress; see [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: early development, not yet published to npm.** Three templates are available: `express-mongoose` (Express 5 + MongoDB/Mongoose API), `vite-react` (Vite + React + TypeScript + Tailwind CSS single-page app) and `nextjs` (Next.js App Router + TypeScript + Tailwind CSS), the last two with light/dark/system themes, Vitest and Playwright + axe. All are verified with npm and pnpm on Windows. The `add` command offers `ai-workflows` (Claude Code skills, subagents and safety hooks) and `ci-github`. More templates are in progress; see [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Planned for v0.1
 
-- Templates still to come: Next.js + Tailwind CSS, NestJS + PostgreSQL + Prisma.
+- Templates still to come: NestJS + PostgreSQL + Prisma.
 
 Supported today: npm and pnpm, Node.js 22.12 or newer. The planned items above are not available yet. See [docs/PRD.md](docs/PRD.md) for scope and [docs/TASKS.md](docs/TASKS.md) for status.
 
@@ -30,7 +30,7 @@ Useful flags for `create`: `--template <id>`, `--pm npm|pnpm`, `--yes` (never pr
 
 Exit codes: `0` success, `1` unexpected error, `2` invalid usage, `3` failed precondition (for example, a non-empty target directory), `4` an external tool failed, `130` cancelled.
 
-`vite-react` starts from the official `create-vite` generator at a pinned version, so creating it needs network access to the npm registry.
+`vite-react` and `nextjs` start from the official `create-vite` / `create-next-app` generators at pinned versions, so creating them needs network access to the npm registry. Next.js projects keep the `AGENTS.md` that Next.js writes; `add ai-workflows` reports it as a conflict there (see [docs/DECISIONS.md](docs/DECISIONS.md), ADR-018).
 
 ## Safety
 

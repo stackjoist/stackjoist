@@ -2,6 +2,7 @@
 // built CLI, install for real, then run the generated project's own checks.
 // Usage: node scripts/verify-recipes.mjs [--recipe <id>] [--pm npm|pnpm] [--keep]
 import { access, mkdtemp, rm } from 'node:fs/promises';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -9,6 +10,9 @@ import { fileURLToPath } from 'node:url';
 import { execa } from 'execa';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+// Our own verification runs do not send Next.js telemetry. Generated projects keep
+// Next.js defaults; their README explains how to opt out.
+process.env.NEXT_TELEMETRY_DISABLED = '1';
 const cli = path.join(root, 'dist', 'cli', 'index.js');
 const { execaRunner } = await import(new URL('../dist/core/exec.js', import.meta.url).href);
 const { recipes } = await import(new URL('../dist/recipes/registry.js', import.meta.url).href);
@@ -24,6 +28,18 @@ const { values } = parseArgs({
 const selected = recipes.filter((r) => !values.recipe || values.recipe.includes(r.id));
 const packageManagers = values.pm ?? ['npm', 'pnpm'];
 const report = [];
+
+/** A port that is free right now, so E2E never collides with servers already running here. */
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
 
 async function dockerAvailable() {
   const r = await execa('docker', ['compose', 'version'], { reject: false });
@@ -54,6 +70,7 @@ for (const recipe of selected) {
           : { output: `${create.stdout}\n${create.stderr}`.slice(-4000) }),
       });
       if (create.exitCode === 0) {
+        process.env.E2E_PORT = String(await freePort());
         rows.push(
           ...(await runVerify(recipe.verify, {
             cwd: project,

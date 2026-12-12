@@ -25,4 +25,6 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for the verified commands.
 - Docker-based checks cannot run on the current dev machine.
 - UI recipe E2E runs in Chromium only; Firefox and WebKit are not tested. Automated axe checks do not replace a manual screen-reader check.
 - Upstream-based recipes need network access to the npm registry during `create`.
+- `add ai-workflows` on a generated Next.js project conflicts on `AGENTS.md` (ADR-018); not covered by an automated test yet.
+- Next.js production builds do not report hydration mismatches, so E2E cannot catch them; a dev-server check is not automated.
 - Bun is not installed and not supported in v0.1.

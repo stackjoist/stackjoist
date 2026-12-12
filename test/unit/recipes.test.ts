@@ -3,8 +3,12 @@ import type { WriteFileOp } from '../../src/core/plan.js';
 import { templateOps } from '../../src/recipes/assets.js';
 import { databaseName, expressMongoose } from '../../src/recipes/express-mongoose/recipe.js';
 import { recipes } from '../../src/recipes/registry.js';
+import { nextjs } from '../../src/recipes/nextjs/recipe.js';
+import { UPSTREAM as NEXT_UPSTREAM } from '../../src/recipes/nextjs/upstream.js';
+import type { Recipe } from '../../src/recipes/types.js';
+import type { Upstream } from '../../src/recipes/upstream.js';
 import { viteReact } from '../../src/recipes/vite-react/recipe.js';
-import { UPSTREAM } from '../../src/recipes/vite-react/upstream.js';
+import { UPSTREAM as VITE_UPSTREAM } from '../../src/recipes/vite-react/upstream.js';
 
 function writes(ops: { kind: string }[]): WriteFileOp[] {
   return ops.filter((op): op is WriteFileOp => op.kind === 'write');
@@ -100,31 +104,41 @@ describe('express-mongoose recipe', () => {
   });
 });
 
-describe('vite-react recipe', () => {
+const UPSTREAM_RECIPES: Array<{
+  id: string;
+  recipe: Recipe;
+  upstream: Upstream;
+  titleFile: string;
+}> = [
+  { id: viteReact.id, recipe: viteReact, upstream: VITE_UPSTREAM, titleFile: 'index.html' },
+  { id: nextjs.id, recipe: nextjs, upstream: NEXT_UPSTREAM, titleFile: 'app/layout.tsx' },
+];
+
+describe.each(UPSTREAM_RECIPES)('$id upstream recipe', ({ recipe, upstream, titleFile }) => {
   it.each(['npm', 'pnpm'] as const)('runs the pinned generator with %s first', async (pm) => {
-    const [first] = (await viteReact.plan({ projectName: 'web', packageManager: pm })).ops;
+    const [first] = (await recipe.plan({ projectName: 'web', packageManager: pm })).ops;
     expect(first?.kind).toBe('run');
     if (first?.kind !== 'run') return;
     expect(first.file).toBe(pm);
-    expect(first.args).toContain(`create-vite@${UPSTREAM.version}`);
-    expect(first.args).toContain(UPSTREAM.dir);
-    expect(first.args).toContain('--no-interactive');
-    expect(UPSTREAM.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(first.args).toContain(`${upstream.package}@${upstream.version}`);
+    expect(first.args).toContain(upstream.dir);
+    expect(upstream.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(Object.keys(upstream.files).length).toBeGreaterThan(0);
   });
 
   it('checks the upstream output before touching it', async () => {
-    const kinds = (await viteReact.plan({ projectName: 'web', packageManager: 'npm' })).ops.map(
+    const kinds = (await recipe.plan({ projectName: 'web', packageManager: 'npm' })).ops.map(
       (op) => op.kind,
     );
     expect(kinds.slice(0, 3)).toEqual(['run', 'expect-tree', 'hoist']);
   });
 
   it('replaces and removes only upstream files, and creates only new ones', async () => {
-    const { ops } = await viteReact.plan({ projectName: 'web', packageManager: 'npm' });
+    const { ops } = await recipe.plan({ projectName: 'web', packageManager: 'npm' });
     for (const op of ops) {
-      if (op.kind === 'remove') expect(UPSTREAM.files, op.path).toHaveProperty([op.path]);
+      if (op.kind === 'remove') expect(upstream.files, op.path).toHaveProperty([op.path]);
       if (op.kind === 'write') {
-        expect(op.path in UPSTREAM.files, op.path).toBe(op.replace === true);
+        expect(op.path in upstream.files, op.path).toBe(op.replace === true);
       }
     }
     const paths = ops.flatMap((op) =>
@@ -134,22 +148,22 @@ describe('vite-react recipe', () => {
   });
 
   it('writes a manifest with every verify script and no placeholders left', async () => {
-    const ops = writes(
-      (await viteReact.plan({ projectName: 'my-web', packageManager: 'pnpm' })).ops,
-    );
+    const ops = writes((await recipe.plan({ projectName: 'my-web', packageManager: 'pnpm' })).ops);
     const manifest = JSON.parse(text(ops.find((op) => op.path === 'package.json'))) as {
       name: string;
       scripts: Record<string, string>;
     };
     expect(manifest.name).toBe('my-web');
-    for (const step of viteReact.verify) expect(manifest.scripts).toHaveProperty(step.script);
-    expect(text(ops.find((op) => op.path === 'index.html'))).toContain('<title>my-web</title>');
+    for (const step of recipe.verify) expect(manifest.scripts).toHaveProperty(step.script);
+    expect(text(ops.find((op) => op.path === titleFile))).toContain('my-web');
     expect(text(ops.find((op) => op.path === 'README.md'))).toContain('pnpm run dev');
     for (const op of ops.filter((o) => typeof o.content === 'string')) {
       expect(text(op), op.path).not.toMatch(/\{\{\w+\}\}/);
     }
   });
+});
 
+describe('vite-react recipe', () => {
   it('uses the same storage key in the inline script and in theme.ts', async () => {
     const ops = writes((await viteReact.plan({ projectName: 'web', packageManager: 'npm' })).ops);
     const key = /THEME_STORAGE_KEY = '(\w+)'/.exec(
@@ -159,5 +173,22 @@ describe('vite-react recipe', () => {
     expect(text(ops.find((op) => op.path === 'index.html'))).toContain(
       `localStorage.getItem('${key ?? ''}')`,
     );
+  });
+});
+
+describe('nextjs recipe', () => {
+  it('keeps the Next.js AGENTS.md and agent settings from upstream (owner decision)', async () => {
+    const { ops } = await nextjs.plan({ projectName: 'web', packageManager: 'npm' });
+    const touched = ops.flatMap((op) =>
+      op.kind === 'write' || op.kind === 'remove' ? [op.path] : [],
+    );
+    expect(NEXT_UPSTREAM.files).toHaveProperty(['AGENTS.md']);
+    expect(touched).not.toContain('AGENTS.md');
+    expect(touched).not.toContain('next.config.ts');
+  });
+
+  it('does not load fonts from Google at build time', async () => {
+    const ops = writes((await nextjs.plan({ projectName: 'web', packageManager: 'npm' })).ops);
+    expect(text(ops.find((op) => op.path === 'app/layout.tsx'))).not.toContain('next/font/google');
   });
 });

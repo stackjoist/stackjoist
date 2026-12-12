@@ -1,14 +1,9 @@
-/**
- * The upstream generator this recipe overlays, pinned to one exact version.
- * `files` is the sha256 of every file create-vite writes for these arguments; the
- * recipe refuses to continue if the output differs. Regenerate with
- * `node scripts/upstream-manifest.mjs vite-react` after changing the version, then
- * re-check the overlay and run the full recipe verification.
- */
-export const UPSTREAM = {
+import type { Upstream } from '../upstream.js';
+
+/** create-vite's `react-ts` template (see `Upstream` for how the manifest is used). */
+export const UPSTREAM: Upstream = {
   package: 'create-vite',
   version: '9.4.0',
-  /** Directory, relative to the staging root, that create-vite writes into. */
   dir: 'stackjoist-upstream',
   args: ['--no-interactive', '--no-immediate', '--template', 'react-ts'],
   files: {
@@ -30,5 +25,5 @@ export const UPSTREAM = {
     'tsconfig.json': '770b4140bbb581e2dfd9ea9946ffc9c75a1d86ba7d2db5f77c83e37cbdf9d808',
     'tsconfig.node.json': 'd366cc0827139db39c61815f22491bbfda56c654354a42ad7795143d314e45e8',
     'vite.config.ts': 'e1eefd0ed1639c88d1213884ef760516884db9e168190e223fee6b063ad3e088',
-  } as Readonly<Record<string, string>>,
-} as const;
+  },
+};

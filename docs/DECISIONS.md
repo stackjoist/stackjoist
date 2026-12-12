@@ -124,3 +124,11 @@ Format: context, decision, alternatives, consequences, status. The original base
 - **Decision:** Keep upstream's toolchain in the generated Vite project. The overlay adds Tailwind 4, Prettier, Vitest + Testing Library (jsdom) and Playwright + axe; `lint` runs `oxlint --deny-warnings`.
 - **Alternatives:** downgrade to TS 6 + ESLint for uniformity (large overlay working against upstream); first-party template (see ADR-016).
 - **Consequences:** Recipes differ in lint and TypeScript tooling. Generated projects are independent, so this affects only documentation and the AI workflow's lint guidance (which runs the project's own `lint` script).
+
+## ADR-018 — Next.js recipe keeps upstream AGENTS.md and agent rules
+
+- **Date:** 2026-12-12 · **Status:** Accepted (owner decision 2026-12-12)
+- **Context:** create-next-app 16.5.1 writes `AGENTS.md` (Next.js agent rules and upgrade reminders), and `next dev` re-adds those marker blocks on every start unless `agentRules: false` and `experimental.agentUpgrade: false` are set in `next.config`. The `ai-workflows` add-on installs the owner's `AGENTS.md` verbatim as a managed file (ADR-003, ADR-013).
+- **Decision:** The `nextjs` recipe keeps upstream behaviour: `AGENTS.md` and `next.config.ts` are not changed. The same principle as ADR-017 applies to the rest of the toolchain (TypeScript ^5, ESLint + eslint-config-next, Tailwind via the Turbopack loader, Cache Components on). Deviations: Google Fonts are replaced by the system font stack (no network during `build`), and `@types/node` is raised to ^22 (Node floor, Vitest peer range).
+- **Alternatives:** disable Next.js agent rules so the owner's `AGENTS.md` stays untouched (recommended at the time, not chosen); teach the add-on to merge `AGENTS.md` around Next.js marker blocks (larger change to ADR-003/ADR-013).
+- **Consequences:** `add ai-workflows` in a Next.js project reports `AGENTS.md` as a conflict, so `--yes` refuses and interactive confirmation writes `AGENTS.md.stackjoist-new`; after the owner's file is installed, `next dev` appends its blocks, so later workflow updates go to a sidecar. Documented as a known limitation; a merge strategy for `AGENTS.md` is a follow-up candidate.
