@@ -48,6 +48,16 @@ try {
     const file = `assets/templates/nextjs/${asset}`;
     check(files.includes(file), `tarball contains ${file}`);
   }
+  for (const asset of [
+    '_gitignore',
+    '.env.example',
+    'prisma/schema.prisma',
+    'prisma/migrations/migration_lock.toml',
+    'test/global-setup.ts',
+  ]) {
+    const file = `assets/templates/nestjs-prisma/${asset}`;
+    check(files.includes(file), `tarball contains ${file}`);
+  }
   // Template files are shipped on purpose (including their tests); everything else is checked.
   const forbidden = files.filter(
     (f) =>
@@ -148,6 +158,24 @@ try {
       nextPlanned.includes('replace app/layout.tsx') &&
       nextPlanned.includes('create  e2e/home.spec.ts'),
     'installed package plans nextjs (dry run)',
+  );
+
+  const nestPlan = await bin('create-stackjoist', [
+    'api',
+    '--template',
+    'nestjs-prisma',
+    '--pm',
+    'pnpm',
+    '--dry-run',
+    '--json',
+  ]);
+  const nestPlanned = nestPlan.exitCode === 0 ? JSON.parse(nestPlan.stdout).plan : [];
+  check(
+    nestPlanned.some((line) => line.includes('@nestjs/cli@')) &&
+      nestPlanned.includes('convert stackjoist-upstream/ line endings to LF') &&
+      nestPlanned.includes('replace src/main.ts') &&
+      nestPlanned.includes('create  prisma/schema.prisma'),
+    'installed package plans nestjs-prisma (dry run)',
   );
 
   const added = await bin('stackjoist', ['add', 'ai-workflows', '--yes', '--json']);

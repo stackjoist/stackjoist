@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CancelledError, ExternalToolError, PreconditionError } from '../../src/core/errors.js';
-import { describePlan, executePlan, type Plan } from '../../src/core/plan.js';
+import { crlfToLf, describePlan, executePlan, type Plan } from '../../src/core/plan.js';
 import { failResult, fakeRunner, tempDir } from '../helpers.js';
 
 const plan: Plan = {
@@ -94,6 +94,39 @@ describe('upstream overlay operations', () => {
     expect(existsSync(path.join(root, 'src', 'old.css'))).toBe(false);
   });
 
+  it('converts CRLF to LF before the check, leaving binary files alone', async () => {
+    const binary = Buffer.from([0x00, 0x0d, 0x0a, 0x01]);
+    const root = await upstream({ 'a.txt': 'one\r\ntwo\r\n', 'b.txt': 'lf\n' });
+    await writeFile(path.join(root, 'up', 'icon.ico'), binary);
+    await executePlan(
+      {
+        ops: [
+          { kind: 'normalize-eol', dir: 'up' },
+          {
+            kind: 'expect-tree',
+            dir: 'up',
+            source: 'gen@1.0.0',
+            files: {
+              ...expected({ 'a.txt': 'one\ntwo\n', 'b.txt': 'lf\n' }),
+              'icon.ico': createHash('sha256').update(binary).digest('hex'),
+            },
+          },
+        ],
+      },
+      { root, runner: fakeRunner() },
+    );
+    expect(await readFile(path.join(root, 'up', 'a.txt'), 'utf8')).toBe('one\ntwo\n');
+    expect(await readFile(path.join(root, 'up', 'icon.ico'))).toEqual(binary);
+  });
+
+  it('crlfToLf changes only text with CRLF', () => {
+    expect(Buffer.from(crlfToLf(Buffer.from('a\r\nb\rc\n')) ?? []).toString()).toBe('a\nb\rc\n');
+    expect(crlfToLf(Buffer.from('a\nb'))).toBeUndefined();
+    expect(crlfToLf(Buffer.from([0, 13, 10]))).toBeUndefined();
+    // Multi-byte UTF-8 survives the conversion unchanged.
+    expect(Buffer.from(crlfToLf(Buffer.from('বাংলা\r\n')) ?? []).toString()).toBe('বাংলা\n');
+  });
+
   it('removes directories a removal leaves empty', async () => {
     const root = await upstream({ 'assets/img/logo.svg': '<svg/>' });
     await executePlan(
@@ -157,6 +190,7 @@ describe('upstream overlay operations', () => {
     expect(
       describePlan({
         ops: [
+          { kind: 'normalize-eol', dir: 'up' },
           { kind: 'expect-tree', dir: 'up', source: 'gen@1.0.0', files: { a: 'h' } },
           { kind: 'hoist', from: 'up' },
           { kind: 'write', path: 'a', content: '', replace: true },
@@ -164,6 +198,7 @@ describe('upstream overlay operations', () => {
         ],
       }),
     ).toEqual([
+      'convert up/ line endings to LF',
       'check   up/ matches gen@1.0.0 (1 files)',
       'move    up/* to the project root',
       'replace a',

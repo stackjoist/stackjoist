@@ -12,7 +12,7 @@ Status values: Todo / In Progress / Blocked / Done. Phases follow the approved b
 | P3    | Add-on engine + `ai-workflows` (Claude Code) + `ci-github`                                                                   | P1         | Done   |
 | P4    | Vite + React + TS + Tailwind                                                                                                 | P2         | Done   |
 | P5    | Next.js + TS + Tailwind                                                                                                      | P4         | Done   |
-| P6    | NestJS + PostgreSQL + Prisma 7.x                                                                                             | P2         | Todo   |
+| P6    | NestJS + PostgreSQL + Prisma 7.x                                                                                             | P2         | Done   |
 | P7    | CI, docs, release readiness v0.1 (no publish)                                                                                | P2–P6      | Todo   |
 | P8    | Multi-agent: Codex + Google Antigravity adapters; expanded skills library (UI/UX design, and more, owner request 2026-10-26) | P3         | Todo   |
 
@@ -106,9 +106,24 @@ Status values: Todo / In Progress / Blocked / Done. Phases follow the approved b
 | T5.6 | Full recipe verification | All three recipes with npm and pnpm: every verify step PASS                                                                                                                                             | `pnpm test:recipes`          | Done   |
 | T5.7 | Docs                     | ADR-018, COMPATIBILITY, ARCHITECTURE, SECURITY, TESTING, README, PROGRESS                                                                                                                               | review                       | Done   |
 
-## P6–P7
+## P6 — NestJS + PostgreSQL + Prisma 7.x
 
-Detailed tasks are written at the start of each phase. Summary acceptance criteria live in [PRD.md](PRD.md#acceptance-criteria-v01).
+**Goal:** the third upstream + overlay recipe: an API at the Express recipe's quality bar, on NestJS with PostgreSQL through Prisma 7 (stable line).
+**Non-goals:** auth, rate limiting, Swagger/OpenAPI, production database setup, deployment, Prisma 8 (release candidate only).
+
+| ID   | Task                     | Acceptance criteria                                                                                                                                                                                                                                                                              | Verification                 | Status |
+| ---- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ------ |
+| T6.1 | Pinned generator         | `@nestjs/cli` 12.0.15 `new` with every option explicit (ESM, strict, no install, no git, no Observe); `Upstream.command` puts `new` before the directory; manifest of 18 files                                                                                                                   | unit tests; npm + pnpm runs  | Done   |
+| T6.2 | Line endings             | The Nest CLI writes CRLF on Windows: new `normalize-eol` plan op converts text files to LF before the hash check (binary files untouched), so the manifest is the same on every OS (ADR-019)                                                                                                     | unit tests                   | Done   |
+| T6.3 | Overlay                  | Notes CRUD + pagination, `/health` + `/health/ready` (503 without DB), uniform error shape, Zod via `StandardSchemaValidationPipe`, Zod-validated env, helmet, CORS allow-list, body limit, clean startup failure, Prisma 7 with `@prisma/adapter-pg`, initial migration, local Compose Postgres | generated project's checks   | Done   |
+| T6.4 | Generated-project tests  | Unit tests (env, schemas, error mapping); e2e against a real PostgreSQL without Docker (`@prisma/dev`, migrations applied) or `TEST_DATABASE_URL`; mutation checks fail the suite                                                                                                                | run inside generated project | Done   |
+| T6.5 | Registration + scripts   | `nestjs-prisma` in the registry; pack smoke dry-runs it                                                                                                                                                                                                                                          | `pnpm check`                 | Done   |
+| T6.6 | Full recipe verification | npm and pnpm: typecheck, lint, format, test, test:e2e, build PASS                                                                                                                                                                                                                                | `pnpm test:recipes`          | Done   |
+| T6.7 | Docs                     | ADR-019, COMPATIBILITY, ARCHITECTURE, SECURITY, TESTING, README, PROGRESS                                                                                                                                                                                                                        | review                       | Done   |
+
+## P7
+
+Detailed tasks are written at the start of the phase. Summary acceptance criteria live in [PRD.md](PRD.md#acceptance-criteria-v01).
 
 ## P8 — Multi-agent adapters and expanded skills (owner request, 2026-10-26)
 

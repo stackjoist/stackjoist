@@ -101,7 +101,12 @@ for (const recipe of selected) {
         for (const step of recipe.verify) rows.push({ name: step.name, status: 'NOT RUN' });
       }
     } finally {
-      if (!values.keep) await rm(work, { recursive: true, force: true });
+      // On Windows a just-exited process can still hold a file; a failed cleanup must not hide the results.
+      if (!values.keep) {
+        await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }).catch(
+          (error) => console.warn(`warning: could not remove ${work}: ${error.message}`),
+        );
+      }
     }
     for (const row of rows) {
       const secs = row.durationMs === undefined ? '' : ` (${(row.durationMs / 1000).toFixed(1)}s)`;

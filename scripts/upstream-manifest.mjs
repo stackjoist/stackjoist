@@ -21,20 +21,24 @@ const { UPSTREAM } = await import(
   new URL(`../dist/recipes/${id}/upstream.js`, import.meta.url).href
 );
 const { listFiles } = await import(new URL('../dist/core/assets.js', import.meta.url).href);
+const { crlfToLf } = await import(new URL('../dist/core/plan.js', import.meta.url).href);
+const { upstreamArgs } = await import(new URL('../dist/recipes/upstream.js', import.meta.url).href);
 const version = values.version ?? UPSTREAM.version;
 
 const work = await mkdtemp(path.join(os.tmpdir(), 'stackjoist-upstream-'));
 try {
   await execa(
     'npm',
-    ['exec', '--yes', '--', `${UPSTREAM.package}@${version}`, UPSTREAM.dir, ...UPSTREAM.args],
+    ['exec', '--yes', '--', `${UPSTREAM.package}@${version}`, ...upstreamArgs(UPSTREAM)],
     { cwd: work, stdin: 'ignore', stderr: 'inherit' },
   );
   const dir = path.join(work, UPSTREAM.dir);
   const manifest = {};
   for (const file of await listFiles(dir)) {
+    const content = await readFile(path.join(dir, file));
+    const normalized = UPSTREAM.normalizeLineEndings ? crlfToLf(content) : undefined;
     manifest[file] = createHash('sha256')
-      .update(await readFile(path.join(dir, file)))
+      .update(normalized ?? content)
       .digest('hex');
   }
   console.log(`// ${UPSTREAM.package}@${version}`);

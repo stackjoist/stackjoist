@@ -11,8 +11,12 @@ import { execPackageCommand, type PackageManagerId } from '../core/pm.js';
 export interface Upstream {
   package: string;
   version: string;
+  /** Words that come before the directory, such as `new` for the Nest CLI. */
+  command?: readonly string[];
   /** Directory, relative to the staging root, that the generator writes into. */
   dir: string;
+  /** The generator writes the platform's line endings: convert them to LF before the check. */
+  normalizeLineEndings?: boolean;
   /** Every option is passed explicitly so saved user preferences cannot change the output. */
   args: readonly string[];
   files: Readonly<Record<string, string>>;
@@ -24,10 +28,15 @@ export function upstreamSpec(upstream: Upstream): string {
   return `${upstream.package}@${upstream.version}`;
 }
 
+/** The generator's arguments: `command`, then the directory, then `args`. */
+export function upstreamArgs(upstream: Upstream): string[] {
+  return [...(upstream.command ?? []), upstream.dir, ...upstream.args];
+}
+
 /** Runs the generator, proves its output is the expected one, then moves it to the project root. */
 export function upstreamOps(upstream: Upstream, packageManager: PackageManagerId): PlanOp[] {
   const spec = upstreamSpec(upstream);
-  const generate = execPackageCommand(packageManager, spec, [upstream.dir, ...upstream.args]);
+  const generate = execPackageCommand(packageManager, spec, upstreamArgs(upstream));
   return [
     {
       kind: 'run',
@@ -36,6 +45,9 @@ export function upstreamOps(upstream: Upstream, packageManager: PackageManagerId
       args: generate.args,
       timeoutMs: GENERATE_TIMEOUT_MS,
     },
+    ...(upstream.normalizeLineEndings
+      ? [{ kind: 'normalize-eol' as const, dir: upstream.dir }]
+      : []),
     { kind: 'expect-tree', dir: upstream.dir, source: spec, files: upstream.files },
     { kind: 'hoist', from: upstream.dir },
   ];

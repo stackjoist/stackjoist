@@ -2,17 +2,17 @@
 
 ## Test layers
 
-| Layer                        | Covers                                                                                                                                                           | Runs                                                              |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Unit (`test/unit`)           | name/path validation, PM detection, plan building, errors/exit codes, settings merge, manifest schemas, hook scripts                                             | every PR, all OS                                                  |
-| CLI integration (`test/cli`) | built CLI (`node dist/cli/index.js`) in temp dirs: flags, `--dry-run`, `--yes`, invalid input, existing dir, cancellation, process failure, exit codes, `--json` | every PR, ubuntu + windows                                        |
-| Recipe generation (fast)     | generate without install; assert files, manifest, config shape                                                                                                   | every PR                                                          |
-| Recipe verification (full)   | generate → install (npm, pnpm) → typecheck → lint → format → test → build → smoke (UI recipes: Playwright + axe at 375, 768 and 1280 px, light and dark themes)  | nightly, release, label-triggered                                 |
-| DB-backed                    | Express on mongodb-memory-server; Prisma against a CI Postgres service; Compose files via `docker compose config`                                                | CI (Docker is not installed on the dev machine → BLOCKED locally) |
-| Add-on                       | compatibility, conflicts, idempotency, update, recovery                                                                                                          | every PR                                                          |
-| AI workflow                  | frontmatter schema, references, policy integrity, installer fixtures, hook stdin fixtures, no permission widening                                                | every PR                                                          |
-| Package distribution         | `npm pack` → inspect → install tarball in clean dir → run commands                                                                                               | every PR (ubuntu), release (all OS)                               |
-| Qualitative AI behaviour     | whether skills trigger and behave well in Claude Code                                                                                                            | manual checklist only; never reported as automated                |
+| Layer                        | Covers                                                                                                                                                                       | Runs                                                              |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Unit (`test/unit`)           | name/path validation, PM detection, plan building, errors/exit codes, settings merge, manifest schemas, hook scripts                                                         | every PR, all OS                                                  |
+| CLI integration (`test/cli`) | built CLI (`node dist/cli/index.js`) in temp dirs: flags, `--dry-run`, `--yes`, invalid input, existing dir, cancellation, process failure, exit codes, `--json`             | every PR, ubuntu + windows                                        |
+| Recipe generation (fast)     | generate without install; assert files, manifest, config shape                                                                                                               | every PR                                                          |
+| Recipe verification (full)   | generate → install (npm, pnpm) → typecheck → lint → format → test → build → smoke (UI recipes: Playwright + axe at 375, 768 and 1280 px, light and dark themes)              | nightly, release, label-triggered                                 |
+| DB-backed                    | Express on mongodb-memory-server; NestJS + Prisma e2e on `@prisma/dev` (PGlite, no Docker) or a real PostgreSQL via `TEST_DATABASE_URL`; Compose via `docker compose config` | CI (Docker is not installed on the dev machine → BLOCKED locally) |
+| Add-on                       | compatibility, conflicts, idempotency, update, recovery                                                                                                                      | every PR                                                          |
+| AI workflow                  | frontmatter schema, references, policy integrity, installer fixtures, hook stdin fixtures, no permission widening                                                            | every PR                                                          |
+| Package distribution         | `npm pack` → inspect → install tarball in clean dir → run commands                                                                                                           | every PR (ubuntu), release (all OS)                               |
+| Qualitative AI behaviour     | whether skills trigger and behave well in Claude Code                                                                                                                        | manual checklist only; never reported as automated                |
 
 Results are always reported as PASS / FAIL / NOT RUN / BLOCKED.
 
@@ -27,4 +27,6 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for the verified commands.
 - Upstream-based recipes need network access to the npm registry during `create`.
 - `add ai-workflows` on a generated Next.js project conflicts on `AGENTS.md` (ADR-018); not covered by an automated test yet.
 - Next.js production builds do not report hydration mismatches, so E2E cannot catch them; a dev-server check is not automated.
+- NestJS + Prisma e2e runs on PGlite locally; a real PostgreSQL server (`TEST_DATABASE_URL`) is planned for CI (P7). The Compose Postgres service is not exercised without Docker.
+- Graceful shutdown on SIGTERM is not verified on Windows (Node cannot deliver SIGTERM there; the process is killed).
 - Bun is not installed and not supported in v0.1.

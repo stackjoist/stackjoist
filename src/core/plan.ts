@@ -40,6 +40,16 @@ export interface ExpectTreeOp {
   files: Readonly<Record<string, string>>;
 }
 
+/**
+ * Converts CRLF line endings to LF in every text file under `dir` (files containing a
+ * NUL byte count as binary and are left alone). For generators that write the
+ * platform's line endings, so their output, and its manifest, is the same everywhere.
+ */
+export interface NormalizeLineEndingsOp {
+  kind: 'normalize-eol';
+  dir: string;
+}
+
 /** Moves every entry of `from` into the project root (never over an existing entry), then removes `from`. */
 export interface HoistOp {
   kind: 'hoist';
@@ -52,7 +62,8 @@ export interface RemoveFileOp {
   path: string;
 }
 
-export type PlanOp = WriteFileOp | RunCommandOp | ExpectTreeOp | HoistOp | RemoveFileOp;
+export type PlanOp =
+  WriteFileOp | RunCommandOp | NormalizeLineEndingsOp | ExpectTreeOp | HoistOp | RemoveFileOp;
 
 /** Ordered list of side effects. Building a plan must not touch the filesystem. */
 export interface Plan {
@@ -65,6 +76,8 @@ export function describeOp(op: PlanOp): string {
       return `${op.replace ? 'replace' : 'create '} ${op.path}`;
     case 'run':
       return `run     ${[op.file, ...op.args].join(' ')}`;
+    case 'normalize-eol':
+      return `convert ${op.dir}/ line endings to LF`;
     case 'expect-tree':
       return `check   ${op.dir}/ matches ${op.source} (${Object.keys(op.files).length} files)`;
     case 'hoist':
@@ -89,12 +102,27 @@ function sha256(content: Uint8Array): string {
   return createHash('sha256').update(content).digest('hex');
 }
 
+/** `content` with CRLF turned into LF, or undefined when it is binary or has no CRLF. */
+export function crlfToLf(content: Uint8Array): Uint8Array | undefined {
+  const buffer = Buffer.from(content.buffer, content.byteOffset, content.byteLength);
+  if (buffer.includes(0) || !buffer.includes('\r\n')) return undefined;
+  return Buffer.from(buffer.toString('latin1').replaceAll('\r\n', '\n'), 'latin1');
+}
+
 async function isRegularFile(target: string): Promise<boolean> {
   try {
     return (await lstat(target)).isFile();
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
     throw error;
+  }
+}
+
+async function normalizeLineEndings(root: string, op: NormalizeLineEndingsOp): Promise<void> {
+  const dir = await resolveInside(root, op.dir);
+  for (const file of await listFiles(dir)) {
+    const converted = crlfToLf(await readFile(path.join(dir, file)));
+    if (converted) await replaceFileInside(root, `${op.dir}/${file}`, converted);
   }
 }
 
@@ -179,6 +207,9 @@ export async function executePlan(plan: Plan, options: ExecuteOptions): Promise<
         break;
       case 'hoist':
         await hoist(root, op);
+        break;
+      case 'normalize-eol':
+        await normalizeLineEndings(root, op);
         break;
       case 'expect-tree':
         await expectTree(root, op);

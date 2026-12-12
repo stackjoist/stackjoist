@@ -42,7 +42,7 @@ Allowed imports: `cli → commands → (recipes | addons | verify) → core`. `c
 `Recipe { id, title, description, packageManagers, plan(ctx), nextSteps(ctx), verify }`. Two strategies exist, both expressed only through the plan:
 
 - **Template** (`express-mongoose`): first-party files from `assets/templates/<id>/` plus a `package.json` generated in code (ADR-012).
-- **Upstream + overlay** (`vite-react`, `nextjs`; shared helpers in `src/recipes/upstream.ts`): the generator runs at an exact pinned version, without install or git, into a subdirectory of the staging directory; its output must match the sha256 manifest in `src/recipes/<id>/upstream.ts` exactly; then it is hoisted to the root and overlay files from `assets/templates/<id>/` replace, add or remove whole files (ADR-016). _(planned, P7)_ A scheduled CI canary regenerates against newer upstream versions.
+- **Upstream + overlay** (`vite-react`, `nextjs`, `nestjs-prisma`; shared helpers in `src/recipes/upstream.ts`): the generator runs at an exact pinned version, without install or git, into a subdirectory of the staging directory; its output (converted to LF first when the generator writes platform line endings, `normalize-eol`) must match the sha256 manifest in `src/recipes/<id>/upstream.ts` exactly; then it is hoisted to the root and overlay files from `assets/templates/<id>/` replace, add or remove whole files (ADR-016). _(planned, P7)_ A scheduled CI canary regenerates against newer upstream versions.
 
 ## Add-on system
 
