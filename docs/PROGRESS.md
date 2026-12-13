@@ -15,28 +15,30 @@
   - `verify-recipes` rejects unknown recipe or package-manager names (exit 2) instead of an empty passing run.
   - Secret scan: the only finding was a fake AWS key in a hook test fixture; it is now built at runtime, and the old commit's finding is listed in `.gitleaksignore`.
   - Owner accepted the `effect` advisory in nestjs-prisma as a known issue (SECURITY.md).
+- AGENTS.md policy block (owner decisions 2026-12-13, ADR-021): `add ai-workflows` writes the owner's policy as a `stackjoist-policy` marker block at the top of `AGENTS.md` and tracks only the block, so it works next to the Next.js and Nest CLI `AGENTS.md` instead of conflicting. Edited block → sidecar; broken markers → conflict, nothing written; unedited old whole-file installs migrate.
 
 ## Verification (Windows 11, Node 24.22.3, npm 12.2.2, pnpm 12.29.0)
 
-| Check                                                                                                          | Result                                                                          |
-| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `pnpm check`: typecheck, lint, format, build, 254 tests (incl. 20 release-check tests), pack smoke             | PASS                                                                            |
-| gitleaks 8.30.1 (checksum verified) over full git history and working tree                                     | PASS: no leaks (after the fixture fix; one reviewed fingerprint ignored)        |
-| `upstream-canary.mjs` against the registry                                                                     | PASS: all three generators up to date; diff path checked with create-vite 9.3.0 |
-| `release-check.mjs 0.1.0` offline on the repo                                                                  | FAIL as expected (package.json 0.0.0, no 0.1.0 CHANGELOG section yet)           |
-| `release-check.mjs` online checks (tag and npm version lookups)                                                | PASS (read-only)                                                                |
-| Workflows: YAML parse (Prettier's YAML parser), every `uses:` is a known SHA pin, no `${{ }}` inputs in `run:` | PASS                                                                            |
-| actionlint                                                                                                     | NOT RUN: not installed                                                          |
-| First real GitHub runs of ci / recipes / canary                                                                | NOT RUN: needs a push (owner)                                                   |
-| release.yml end to end                                                                                         | NOT RUN: needs the owner's npm and GitHub setup (docs/RELEASING.md); no publish |
+| Check                                                                                                                                                                                                                           | Result                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `pnpm check`: typecheck, lint, format, build, 254 tests (incl. 20 release-check tests), pack smoke                                                                                                                              | PASS                                                                            |
+| gitleaks 8.30.1 (checksum verified) over full git history and working tree                                                                                                                                                      | PASS: no leaks (after the fixture fix; one reviewed fingerprint ignored)        |
+| `upstream-canary.mjs` against the registry                                                                                                                                                                                      | PASS: all three generators up to date; diff path checked with create-vite 9.3.0 |
+| `release-check.mjs 0.1.0` offline on the repo                                                                                                                                                                                   | FAIL as expected (package.json 0.0.0, no 0.1.0 CHANGELOG section yet)           |
+| `release-check.mjs` online checks (tag and npm version lookups)                                                                                                                                                                 | PASS (read-only)                                                                |
+| Workflows: YAML parse (Prettier's YAML parser), every `uses:` is a known SHA pin, no `${{ }}` inputs in `run:`                                                                                                                  | PASS                                                                            |
+| actionlint                                                                                                                                                                                                                      | NOT RUN: not installed                                                          |
+| First real GitHub runs of ci / recipes / canary                                                                                                                                                                                 | NOT RUN: needs a push (owner)                                                   |
+| release.yml end to end                                                                                                                                                                                                          | NOT RUN: needs the owner's npm and GitHub setup (docs/RELEASING.md); no publish |
+| AGENTS.md block: unit tests (blocks, engine, add); mutations (insert at bottom, overwrite edited block) fail them                                                                                                               | PASS                                                                            |
+| AGENTS.md block on real projects: generated `nextjs` and `nestjs-prisma` (npm), `add ai-workflows --yes`: all checks PASS, block on top, framework text below byte-identical; `next dev` start keeps it; re-run is "up to date" | PASS                                                                            |
 
 ## Known issues / notes
 
-- `add ai-workflows` conflicts on `AGENTS.md` in Next.js projects, and `next dev` appends Next.js blocks to it (ADR-018). Follow-up candidate: an `AGENTS.md` merge strategy in the add-on engine.
 - Upstream recipes need network access to the npm registry during `create`.
 - Early manual runs during P5 executed `next build` before telemetry was disabled for our verification, so Next.js may have sent anonymous telemetry from this machine; `verify-recipes` now sets `NEXT_TELEMETRY_DISABLED=1`.
 - `ci-github` does not run E2E tests (P7 candidate).
-- NestJS: the Nest CLI's `AGENTS.md` still mentions the removed sample `AppController`/`AppService` (README says so); `add ai-workflows` conflicts on `AGENTS.md` as in Next.js.
+- NestJS: the Nest CLI's `AGENTS.md` still mentions the removed sample `AppController`/`AppService` (README says so).
 - NestJS: `npm audit` advisory in `effect` (Prisma CLI only), waiting for a Prisma 7.x fix.
 - Carried over: reviewer subagents can change files through Bash; hooks fail open; add-on removal is manual; owner actions pending (trademark search, domain).
 

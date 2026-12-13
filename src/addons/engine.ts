@@ -7,7 +7,8 @@ import {
   STATE_FILE,
   type ProjectState,
 } from '../core/state.js';
-import type { Addon, FileChange } from './types.js';
+import { findBlock, normalizeBody, upsertBlock } from './blocks.js';
+import type { Addon, BlockFile, FileChange } from './types.js';
 
 export const SIDECAR_SUFFIX = '.stackjoist-new';
 
@@ -35,6 +36,8 @@ export interface PlannedChange {
   write?: { path: string; content: string };
   /** Hash to record for managed files once applied. */
   track?: string;
+  /** Set when `track` is the hash of a marker block's body, not of the whole file. */
+  block?: string;
 }
 
 export interface AddonPlan {
@@ -43,12 +46,81 @@ export interface AddonPlan {
   changes: PlannedChange[];
 }
 
+function planBlock(
+  state: ProjectState,
+  change: BlockFile,
+  current: string | undefined,
+): PlannedChange {
+  const { path, id } = change;
+  const body = normalizeBody(change.content);
+  const wanted = sha256(body);
+  const tracked = state.files[path];
+  const track = { track: wanted, block: id };
+  const withBlock = (text: string | undefined) => upsertBlock(text, id, body);
+
+  if (current === undefined) {
+    return { path, action: 'create', write: { path, content: withBlock(undefined) }, ...track };
+  }
+  // Installed as a whole managed file by an earlier StackJoist (before ADR-021).
+  if (tracked && tracked.block === undefined) {
+    if (sha256(current) === tracked.sha256) {
+      return {
+        path,
+        action: 'update',
+        reason: 'moves the StackJoist policy into its marker block',
+        write: { path, content: withBlock(undefined) },
+        ...track,
+      };
+    }
+    return {
+      path,
+      action: 'conflict',
+      reason:
+        'installed by an earlier StackJoist as a whole file and edited since; the new version is in the sidecar',
+      write: { path: `${path}${SIDECAR_SUFFIX}`, content: withBlock(undefined) },
+    };
+  }
+
+  const found = findBlock(current, id);
+  if (found.kind === 'malformed') {
+    return { path, action: 'conflict', reason: `StackJoist block markers: ${found.reason}` };
+  }
+  if (found.kind === 'absent') {
+    return {
+      path,
+      action: 'merge',
+      reason: 'insert the StackJoist block at the top; the rest of the file stays as it is',
+      write: { path, content: withBlock(current) },
+      ...track,
+    };
+  }
+  const actual = sha256(found.body);
+  if (actual === wanted) {
+    return { path, action: tracked ? 'unchanged' : 'adopt', ...track };
+  }
+  if (tracked?.sha256 === actual) {
+    return { path, action: 'update', write: { path, content: withBlock(current) }, ...track };
+  }
+  const sidecar = { path: `${path}${SIDECAR_SUFFIX}`, content: withBlock(current) };
+  if (tracked) {
+    return { path, action: 'sidecar', reason: 'you edited the StackJoist block', write: sidecar };
+  }
+  return {
+    path,
+    action: 'conflict',
+    reason: 'the StackJoist block already exists with different content',
+    write: sidecar,
+  };
+}
+
 async function planOne(
   root: string,
   state: ProjectState,
   change: FileChange,
 ): Promise<PlannedChange> {
   const current = await readFileInside(root, change.path);
+
+  if (change.kind === 'block') return planBlock(state, change, current);
 
   if (change.kind === 'merge') {
     let next: string;
@@ -156,7 +228,11 @@ export async function applyAddon(
       written.push(change.write.path);
     }
     if (change.track && change.action !== 'sidecar' && change.action !== 'conflict') {
-      state.files[change.path] = { addon: plan.addon.id, sha256: change.track };
+      state.files[change.path] = {
+        addon: plan.addon.id,
+        sha256: change.track,
+        ...(change.block === undefined ? {} : { block: change.block }),
+      };
     }
   }
 

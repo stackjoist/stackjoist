@@ -15,11 +15,10 @@ First public version (planned as 0.1.0).
   - `vite-react`: Vite + React + TypeScript + Tailwind CSS with light/dark/system themes, Vitest and Playwright + axe.
   - `nextjs`: Next.js App Router + TypeScript + Tailwind CSS with the same theme and test setup.
 - Upstream-based templates run the official generator at a pinned version and refuse to continue when its output differs from the tested one.
-- `stackjoist add ai-workflows`: Claude Code skills, subagents and safety hooks, with preview, conflict handling, backups and hash-tracked updates.
+- `stackjoist add ai-workflows`: Claude Code skills, subagents and safety hooks, with preview, conflict handling, backups and hash-tracked updates. The policy goes into a marked block in `AGENTS.md`, so it lives side by side with what Next.js, the Nest CLI or you write there.
 - `stackjoist add ci-github`: a GitHub Actions workflow with actions pinned to commit SHAs.
 - `stackjoist list`, `stackjoist doctor`.
 
 ### Known issues
 
-- `add ai-workflows` reports `AGENTS.md` as a conflict in Next.js and NestJS projects, whose generators write their own `AGENTS.md`.
 - `nestjs-prisma`: `npm audit` reports GHSA-7589-6fvf-x4pw in `effect`, used only by the Prisma CLI (see docs/SECURITY.md).

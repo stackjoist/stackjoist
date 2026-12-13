@@ -18,18 +18,18 @@ From the Claude Code docs ([skills](https://code.claude.com/docs/en/skills), [su
 
 ## What gets installed
 
-| Path                                          | Kind    | Notes                                                                                                                                 |
-| --------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `AGENTS.md`                                   | managed | Owner policy, byte-for-byte (ADR-003)                                                                                                 |
-| `CLAUDE.md`                                   | merged  | Adds the line `@AGENTS.md` if missing; other content untouched                                                                        |
-| `.claude/skills/*/SKILL.md` (+ `references/`) | managed | 11 skills                                                                                                                             |
-| `.claude/agents/*.md`                         | managed | 6 subagents                                                                                                                           |
-| `.claude/hooks/stackjoist-*.mjs`              | managed | 3 Node hook scripts                                                                                                                   |
-| `.claude/settings.json`                       | merged  | Adds 3 hook groups and 14 `permissions.ask` rules; replaces only its own previous hooks; never adds `allow` rules or permission modes |
-| `.stackjoist/state.json`                      | state   | Add-on versions and the hash of every managed file; commit it                                                                         |
-| `.stackjoist/backups/`                        | local   | Copies of files replaced or merged; git-ignored                                                                                       |
+| Path                                          | Kind    | Notes                                                                                                                                                                                                |
+| --------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AGENTS.md`                                   | block   | Owner policy, byte-for-byte, inside `<!-- BEGIN:stackjoist-policy -->` … `<!-- END:stackjoist-policy -->` at the top; text outside the markers (yours, Next.js, Nest CLI) is never changed (ADR-021) |
+| `CLAUDE.md`                                   | merged  | Adds the line `@AGENTS.md` if missing; other content untouched                                                                                                                                       |
+| `.claude/skills/*/SKILL.md` (+ `references/`) | managed | 11 skills                                                                                                                                                                                            |
+| `.claude/agents/*.md`                         | managed | 6 subagents                                                                                                                                                                                          |
+| `.claude/hooks/stackjoist-*.mjs`              | managed | 3 Node hook scripts                                                                                                                                                                                  |
+| `.claude/settings.json`                       | merged  | Adds 3 hook groups and 14 `permissions.ask` rules; replaces only its own previous hooks; never adds `allow` rules or permission modes                                                                |
+| `.stackjoist/state.json`                      | state   | Add-on versions and the hash of every managed file; commit it                                                                                                                                        |
+| `.stackjoist/backups/`                        | local   | Copies of files replaced or merged; git-ignored                                                                                                                                                      |
 
-Managed files you edit are never overwritten: on update, the new version is written as `<file>.stackjoist-new`. An existing file StackJoist did not create (for example your own `AGENTS.md`) is a conflict: `--yes` refuses, and interactively you can confirm to get the new version as a `.stackjoist-new` file to merge yourself.
+Managed files you edit are never overwritten: on update, the new version is written as `<file>.stackjoist-new`. The same applies to the policy block in `AGENTS.md`: edit outside the markers freely; if you edit inside them, updates go to `AGENTS.md.stackjoist-new`. Broken markers (one missing, or two blocks) are a conflict and nothing is written. An existing file StackJoist did not create in a managed location (for example your own `.claude/agents/planner.md`) is a conflict: `--yes` refuses, and interactively you can confirm to get the new version as a `.stackjoist-new` file to merge yourself.
 
 ## Skills
 
@@ -76,17 +76,17 @@ All hooks fail open on malformed input (they never block work by crashing); the 
 
 ## How it is verified
 
-| Check                                                                                                                | Automated | Where                                                  |
-| -------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------ |
-| Frontmatter schema (fields, names, 1,536-char cap, unknown fields, no `allowed-tools`)                               | yes       | `test/unit/ai-workflows.test.ts` and after every `add` |
-| Reference links inside skills resolve                                                                                | yes       | same                                                   |
-| `AGENTS.md` shipped byte-for-byte; required policy sections present                                                  | yes       | same                                                   |
-| Read-only agents have no edit tools; no agent can spawn agents                                                       | yes       | same                                                   |
-| Settings merge preserves user keys, is idempotent, never adds allow rules                                            | yes       | same                                                   |
-| Installer on fixture projects (fresh, existing CLAUDE.md, own AGENTS.md conflict, invalid settings, decline, re-run) | yes       | `test/unit/add.test.ts`                                |
-| Hook scripts with real stdin JSON                                                                                    | yes       | `test/unit/hooks.test.ts`                              |
-| Install from the packed tarball                                                                                      | yes       | `scripts/pack-smoke.mjs`                               |
-| Skills and agents behave well inside Claude Code                                                                     | **no**    | manual checklist below                                 |
+| Check                                                                                                                                                                | Automated | Where                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------ |
+| Frontmatter schema (fields, names, 1,536-char cap, unknown fields, no `allowed-tools`)                                                                               | yes       | `test/unit/ai-workflows.test.ts` and after every `add` |
+| Reference links inside skills resolve                                                                                                                                | yes       | same                                                   |
+| `AGENTS.md` shipped byte-for-byte; required policy sections present                                                                                                  | yes       | same                                                   |
+| Read-only agents have no edit tools; no agent can spawn agents                                                                                                       | yes       | same                                                   |
+| Settings merge preserves user keys, is idempotent, never adds allow rules                                                                                            | yes       | same                                                   |
+| Installer on fixture projects (fresh, existing CLAUDE.md, existing AGENTS.md block merge, edited block, broken markers, conflict, invalid settings, decline, re-run) | yes       | `test/unit/add.test.ts`                                |
+| Hook scripts with real stdin JSON                                                                                                                                    | yes       | `test/unit/hooks.test.ts`                              |
+| Install from the packed tarball                                                                                                                                      | yes       | `scripts/pack-smoke.mjs`                               |
+| Skills and agents behave well inside Claude Code                                                                                                                     | **no**    | manual checklist below                                 |
 
 ## Manual checklist (Claude Code)
 

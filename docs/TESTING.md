@@ -26,7 +26,6 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for the verified commands and the CI workfl
 - The workflows themselves are proven only by real GitHub runs after a push.
 - UI recipe E2E runs in Chromium only; Firefox and WebKit are not tested. Automated axe checks do not replace a manual screen-reader check.
 - Upstream-based recipes need network access to the npm registry during `create`.
-- `add ai-workflows` on a generated Next.js project conflicts on `AGENTS.md` (ADR-018); not covered by an automated test yet.
 - Next.js production builds do not report hydration mismatches, so E2E cannot catch them; a dev-server check is not automated.
 - NestJS + Prisma e2e runs on PGlite locally; a real PostgreSQL server (`TEST_DATABASE_URL`) is planned for CI (P7). The Compose Postgres service is not exercised without Docker.
 - Graceful shutdown on SIGTERM is not verified on Windows (Node cannot deliver SIGTERM there; the process is killed).

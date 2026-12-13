@@ -70,20 +70,70 @@ describe('runAdd', () => {
   });
 
   it('refuses conflicts under --yes and leaves files untouched', async () => {
-    const root = await project({ 'AGENTS.md': '# Our own policy\n' });
+    const root = await project({ '.claude/agents/planner.md': '# Our own planner\n' });
     await expect(runAdd(opts, makeContext({ cwd: root }), addons)).rejects.toThrow(
       PreconditionError,
     );
-    expect(await readFile(path.join(root, 'AGENTS.md'), 'utf8')).toBe('# Our own policy\n');
-    expect(await readdir(root)).toEqual(['AGENTS.md', 'package.json']);
+    expect(await readFile(path.join(root, '.claude/agents/planner.md'), 'utf8')).toBe(
+      '# Our own planner\n',
+    );
+    expect(await readdir(root)).toEqual(['.claude', 'package.json']);
   });
 
   it('after interactive confirmation writes conflicting versions as sidecars', async () => {
-    const root = await project({ 'AGENTS.md': '# Our own policy\n' });
+    const root = await project({ '.claude/agents/planner.md': '# Our own planner\n' });
     const ctx = makeContext({ cwd: root, prompter: scriptedPrompter([true]) });
     await runAdd({ ...opts, yes: false }, ctx, addons).catch(() => undefined);
-    expect(await readFile(path.join(root, 'AGENTS.md'), 'utf8')).toBe('# Our own policy\n');
+    expect(await readFile(path.join(root, '.claude/agents/planner.md'), 'utf8')).toBe(
+      '# Our own planner\n',
+    );
+    expect(await readdir(path.join(root, '.claude/agents'))).toContain('planner.md.stackjoist-new');
+  });
+
+  it('puts the policy block on top of an existing AGENTS.md and keeps the rest', async () => {
+    const theirs =
+      '<!-- BEGIN:nextjs-agent-rules -->\nNext.js rules\n<!-- END:nextjs-agent-rules -->\n';
+    const root = await project({ 'AGENTS.md': theirs });
+    const ctx = makeContext({ cwd: root });
+    await runAdd(opts, ctx, addons);
+    const text = await readFile(path.join(root, 'AGENTS.md'), 'utf8');
+    expect(text.startsWith('<!-- BEGIN:stackjoist-policy -->\n# ')).toBe(true);
+    expect(text.endsWith(`<!-- END:stackjoist-policy -->\n\n${theirs}`)).toBe(true);
+    const result = ctx.output.results[0] as { ok: boolean; checks: Array<{ status: string }> };
+    expect(result.checks.filter((c) => c.status === 'FAIL')).toEqual([]);
+
+    // Another tool changes its own block: StackJoist is still up to date.
+    await writeFile(path.join(root, 'AGENTS.md'), `${text}\n## Team notes\n`);
+    const again = makeContext({ cwd: root });
+    await runAdd(opts, again, addons);
+    expect(again.output.results[0]).toMatchObject({ upToDate: true });
+  });
+
+  it('writes a sidecar instead of overwriting an edited policy block', async () => {
+    const root = await project();
+    await runAdd(opts, makeContext({ cwd: root }), addons);
+    const file = path.join(root, 'AGENTS.md');
+    const edited = (await readFile(file, 'utf8')).replace('# ', '# Edited: ');
+    await writeFile(file, edited);
+    const state = JSON.parse(await readFile(path.join(root, '.stackjoist/state.json'), 'utf8')) as {
+      files: Record<string, { sha256: string; block?: string }>;
+    };
+    expect(state.files['AGENTS.md']?.block).toBe('policy');
+    // Pretend an older add-on version wrote a different block, so an update is due.
+    state.files['AGENTS.md'] = { block: 'policy', sha256: 'f'.repeat(64) };
+    await writeFile(path.join(root, '.stackjoist/state.json'), JSON.stringify(state));
+    await runAdd(opts, makeContext({ cwd: root }), addons);
+    expect(await readFile(file, 'utf8')).toBe(edited);
     expect(await readdir(root)).toContain('AGENTS.md.stackjoist-new');
+  });
+
+  it('refuses an AGENTS.md with broken StackJoist markers', async () => {
+    const broken = '<!-- BEGIN:stackjoist-policy -->\nhalf a block\n';
+    const root = await project({ 'AGENTS.md': broken });
+    await expect(runAdd(opts, makeContext({ cwd: root }), addons)).rejects.toThrow(
+      PreconditionError,
+    );
+    expect(await readFile(path.join(root, 'AGENTS.md'), 'utf8')).toBe(broken);
   });
 
   it('requires --yes when it cannot ask', async () => {

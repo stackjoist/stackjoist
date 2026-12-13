@@ -93,7 +93,7 @@ Status values: Todo / In Progress / Blocked / Done. Phases follow the approved b
 ## P5 — Next.js + TypeScript + Tailwind
 
 **Goal:** the second upstream + overlay recipe, at the same quality bar as P4, after refreshing dependency versions (owner request 2026-12-12).
-**Non-goals:** API routes, data fetching, auth, a merge strategy for `AGENTS.md` (follow-up), Firefox/WebKit E2E, CI E2E job (P7).
+**Non-goals:** API routes, data fetching, auth, Firefox/WebKit E2E, CI E2E job (P7).
 
 | ID   | Task                     | Acceptance criteria                                                                                                                                                                                     | Verification                 | Status |
 | ---- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------ |
@@ -124,7 +124,7 @@ Status values: Todo / In Progress / Blocked / Done. Phases follow the approved b
 ## P7 — CI, docs, release readiness v0.1 (no publish)
 
 **Goal:** prove v0.1 on Linux, Windows and macOS in CI, catch upstream changes and leaked secrets, and prepare a safe, manual release path.
-**Non-goals:** publishing to npm or creating a GitHub Release (owner action), a docs website, an `AGENTS.md` merge strategy, E2E in the `ci-github` add-on, SEO copy (needs an approved keyword list).
+**Non-goals:** publishing to npm or creating a GitHub Release (owner action), a docs website, E2E in the `ci-github` add-on, SEO copy (needs an approved keyword list).
 
 | ID   | Task                    | Acceptance criteria                                                                                                                                          | Verification                                     | Status                                |
 | ---- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ | ------------------------------------- |
@@ -134,6 +134,19 @@ Status values: Todo / In Progress / Blocked / Done. Phases follow the approved b
 | T7.4 | Secret scan             | gitleaks v8.30.1 over the full history: no leaks; the one false positive (fake AWS key fixture) built at runtime and listed in `.gitleaksignore`             | local gitleaks run                               | Done                                  |
 | T7.5 | Release tooling         | `scripts/release-check.mjs` (+ tests) and manual `release.yml` (environment approval, trusted publishing, publish before tag/Release)                        | unit tests; YAML parse                           | Local checks done; GitHub run pending |
 | T7.6 | Docs                    | CHANGELOG.md, RELEASING.md, ADR-020, DEVELOPMENT, TESTING, SECURITY, README, PROGRESS                                                                        | review                                           | Done                                  |
+
+## AGENTS.md policy block (owner request, 2026-12-13)
+
+**Goal:** `add ai-workflows` works in projects whose generator (create-next-app, Nest CLI) or owner already wrote an `AGENTS.md`, without touching their text (ADR-021).
+**Non-goals:** blocks in other files (`CLAUDE.md` stays a whole managed/merged file), three-way merges, automated removal.
+
+| ID   | Task          | Acceptance criteria                                                                                                                                                                               | Verification                                    | Status |
+| ---- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------ |
+| TB.1 | Block helpers | `src/addons/blocks.ts`: find (absent / found / malformed), insert at the top, replace in place, keep CRLF/LF                                                                                      | `test/unit/blocks.test.ts`                      | Done   |
+| TB.2 | Engine        | `block` change kind; state tracks the block body hash; outside edits ignored; edited block → sidecar; untracked different block → conflict; broken markers → conflict, nothing written; migration | `test/unit/addon-engine.test.ts`, mutation runs | Done   |
+| TB.3 | ai-workflows  | `AGENTS.md` written as the `policy` block; post-install check validates the block body                                                                                                            | `test/unit/add.test.ts`                         | Done   |
+| TB.4 | Real projects | Generated `nextjs` and `nestjs-prisma`: install PASS, framework text unchanged, survives `next dev`, re-run up to date                                                                            | manual run                                      | Done   |
+| TB.5 | Docs          | ADR-021 (+ ADR-003/ADR-018 notes), AI-WORKFLOWS, README, CHANGELOG, ARCHITECTURE, TESTING, PROGRESS                                                                                               | review                                          | Done   |
 
 ## P8 — Multi-agent adapters and expanded skills (owner request, 2026-10-26)
 

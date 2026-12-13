@@ -23,7 +23,20 @@ export interface MergedFile {
   edit(current: string | undefined): string;
 }
 
-export type FileChange = ManagedFile | MergedFile;
+/**
+ * A marker-delimited block that StackJoist owns inside a file others also write to
+ * (ADR-021). Only the block's body is hash-tracked; the rest of the file is never changed.
+ * A missing block is inserted at the top of the file.
+ */
+export interface BlockFile {
+  kind: 'block';
+  path: string;
+  /** Marker id: `<!-- BEGIN:stackjoist-<id> -->`. */
+  id: string;
+  content: string;
+}
+
+export type FileChange = ManagedFile | MergedFile | BlockFile;
 
 export interface AddonContext {
   project: ProjectInfo;

@@ -30,7 +30,7 @@ Useful flags for `create`: `--template <id>`, `--pm npm|pnpm`, `--yes` (never pr
 
 Exit codes: `0` success, `1` unexpected error, `2` invalid usage, `3` failed precondition (for example, a non-empty target directory), `4` an external tool failed, `130` cancelled.
 
-`vite-react`, `nextjs` and `nestjs-prisma` start from the official `create-vite` / `create-next-app` / Nest CLI generators at pinned versions, so creating them needs network access to the npm registry. Next.js and NestJS projects keep the `AGENTS.md` their generator writes; `add ai-workflows` reports it as a conflict there (see [docs/DECISIONS.md](docs/DECISIONS.md), ADR-018).
+`vite-react`, `nextjs` and `nestjs-prisma` start from the official `create-vite` / `create-next-app` / Nest CLI generators at pinned versions, so creating them needs network access to the npm registry. Next.js and NestJS projects keep the `AGENTS.md` their generator writes; `add ai-workflows` puts its policy in a marked block at the top of that file and leaves the rest alone (see [docs/DECISIONS.md](docs/DECISIONS.md), ADR-021).
 
 ## Safety
 

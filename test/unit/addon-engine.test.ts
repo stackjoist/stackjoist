@@ -133,4 +133,65 @@ describe('add-on engine', () => {
       planAddon(root, fakeAddon(), [{ kind: 'managed', path: '../evil.txt', content: 'x' }]),
     ).rejects.toThrow(/outside/);
   });
+
+  describe('marker blocks', () => {
+    const block = (content: string): FileChange => ({
+      kind: 'block',
+      path: 'AGENTS.md',
+      id: 'policy',
+      content,
+    });
+
+    it('tracks only the block, so text around it can change freely', async () => {
+      const root = await tempDir();
+      await writeFile(path.join(root, 'AGENTS.md'), '# Theirs\n');
+      const first = await install(root, [block('v1')]);
+      expect(first.changes[0]?.action).toBe('merge');
+      expect((await readState(root)).files['AGENTS.md']).toMatchObject({ block: 'policy' });
+
+      await writeFile(path.join(root, 'AGENTS.md'), `${await read(root, 'AGENTS.md')}more\n`);
+      const same = await planAddon(root, fakeAddon(), [block('v1')]);
+      expect(same.changes[0]?.action).toBe('unchanged');
+
+      const next = await install(root, [block('v2')], '1.1.0');
+      expect(next.changes[0]?.action).toBe('update');
+      expect(await read(root, 'AGENTS.md')).toBe(
+        '<!-- BEGIN:stackjoist-policy -->\nv2\n<!-- END:stackjoist-policy -->\n\n# Theirs\nmore\n',
+      );
+    });
+
+    it('adopts an identical untracked block, and refuses a different one', async () => {
+      const root = await tempDir();
+      const text = '<!-- BEGIN:stackjoist-policy -->\nv1\n<!-- END:stackjoist-policy -->\n';
+      await writeFile(path.join(root, 'AGENTS.md'), text);
+      expect((await planAddon(root, fakeAddon(), [block('v1')])).changes[0]?.action).toBe('adopt');
+      const other = await planAddon(root, fakeAddon(), [block('v2')]);
+      expect(other.changes[0]).toMatchObject({
+        action: 'conflict',
+        write: { path: 'AGENTS.md.stackjoist-new' },
+      });
+    });
+
+    it('moves an unedited whole-file install from an earlier version into the block', async () => {
+      const root = await tempDir();
+      await install(root, [{ kind: 'managed', path: 'AGENTS.md', content: 'old policy\n' }]);
+      const plan = await planAddon(root, fakeAddon('1.1.0'), [block('new policy')]);
+      expect(plan.changes[0]?.action).toBe('update');
+      await applyAddon(root, plan);
+      expect(await read(root, 'AGENTS.md')).toBe(
+        '<!-- BEGIN:stackjoist-policy -->\nnew policy\n<!-- END:stackjoist-policy -->\n',
+      );
+    });
+
+    it('never touches an edited whole-file install from an earlier version', async () => {
+      const root = await tempDir();
+      await install(root, [{ kind: 'managed', path: 'AGENTS.md', content: 'old policy\n' }]);
+      await writeFile(path.join(root, 'AGENTS.md'), 'old policy\nplus my notes\n');
+      const plan = await planAddon(root, fakeAddon('1.1.0'), [block('new policy')]);
+      expect(plan.changes[0]).toMatchObject({
+        action: 'conflict',
+        write: { path: 'AGENTS.md.stackjoist-new' },
+      });
+    });
+  });
 });

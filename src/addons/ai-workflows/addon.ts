@@ -2,11 +2,14 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ASSETS_ROOT, listFiles } from '../../core/assets.js';
 import { readFileInside } from '../../core/fs-safe.js';
+import { findBlock } from '../blocks.js';
 import type { Addon, AddonCheck, FileChange } from '../types.js';
 import { mergeClaudeMd, mergeSettings } from './settings.js';
 import { validateAgent, validatePolicy, validateSkill } from './validate.js';
 
 const AI_ROOT = path.join(ASSETS_ROOT, 'ai');
+/** Marker id of the policy block in AGENTS.md. */
+export const POLICY_BLOCK = 'policy';
 const READ_ONLY_AGENTS = new Set(['planner', 'code-reviewer', 'security-reviewer', 'ui-reviewer']);
 
 interface WorkflowManifest {
@@ -24,9 +27,7 @@ export async function workflowVersion(): Promise<string> {
 /** Maps the neutral asset layout to Claude Code's project layout. */
 async function claudeCodeFiles(): Promise<Array<{ asset: string; target: string }>> {
   const files = await listFiles(AI_ROOT);
-  const mapped: Array<{ asset: string; target: string }> = [
-    { asset: 'AGENTS.md', target: 'AGENTS.md' },
-  ];
+  const mapped: Array<{ asset: string; target: string }> = [];
   for (const file of files) {
     if (file.startsWith('skills/') || file.startsWith('agents/') || file.startsWith('hooks/')) {
       mapped.push({ asset: file, target: `.claude/${file}` });
@@ -37,8 +38,16 @@ async function claudeCodeFiles(): Promise<Array<{ asset: string; target: string 
 
 export async function verifyInstalled(root: string): Promise<AddonCheck[]> {
   const checks: AddonCheck[] = [];
-  const policy = await readFileInside(root, 'AGENTS.md');
-  const policyProblems = policy === undefined ? ['AGENTS.md is missing'] : validatePolicy(policy);
+  const agentsMd = await readFileInside(root, 'AGENTS.md');
+  const block = agentsMd === undefined ? undefined : findBlock(agentsMd, POLICY_BLOCK);
+  const policyProblems =
+    block === undefined
+      ? ['AGENTS.md is missing']
+      : block.kind === 'found'
+        ? validatePolicy(block.body)
+        : block.kind === 'malformed'
+          ? [`StackJoist block markers: ${block.reason}`]
+          : ['AGENTS.md has no StackJoist policy block'];
   checks.push({
     name: 'policy (AGENTS.md)',
     status: policyProblems.length === 0 ? 'PASS' : 'FAIL',
@@ -98,7 +107,10 @@ export const aiWorkflows: Addon = {
   version: '0.1.0',
   incompatibility: () => undefined,
   async changes() {
-    const changes: FileChange[] = [];
+    // The policy lives in its own block, so AGENTS.md can also hold other tools' text (ADR-021).
+    const changes: FileChange[] = [
+      { kind: 'block', path: 'AGENTS.md', id: POLICY_BLOCK, content: await readAsset('AGENTS.md') },
+    ];
     for (const { asset, target } of await claudeCodeFiles()) {
       changes.push({ kind: 'managed', path: target, content: await readAsset(asset) });
     }
