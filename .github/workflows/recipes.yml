@@ -1,0 +1,107 @@
+name: Recipes
+
+# Full recipe verification: generate every recipe with npm and pnpm, install for real and
+# run the generated project's own checks. Too slow for every PR, so nightly + manual.
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+    inputs:
+      recipe:
+        description: Recipe to verify
+        type: choice
+        required: false
+        default: all
+        options:
+          - all
+          - express-mongoose
+          - vite-react
+          - nextjs
+          - nestjs-prisma
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recipes-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_VERSION: 24
+
+# Recipe selection: a dispatch input naming one recipe runs only that recipe ('all' or empty: all);
+# a scheduled run has no inputs, so every recipe runs. The input is a `choice`, so GitHub
+# rejects unknown ids, and it reaches shell steps only through env (RECIPE), never inline.
+
+jobs:
+  linux:
+    name: linux / ${{ matrix.recipe }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: ${{ fromJSON(inputs.recipe != '' && inputs.recipe != 'all' && format('["{0}"]', inputs.recipe) || '["express-mongoose","vite-react","nextjs","nestjs-prisma"]') }}
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: stackjoist_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d stackjoist_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # The NestJS template's e2e tests use this instead of in-process PGlite; others ignore it.
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/stackjoist_test
+      RECIPE: ${{ matrix.recipe }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Install Playwright system libraries
+        if: matrix.recipe == 'vite-react' || matrix.recipe == 'nextjs'
+        run: npx --yes playwright@1.66.0 install-deps chromium
+      - name: Verify recipe
+        run: node scripts/verify-recipes.mjs --recipe "$RECIPE"
+
+  other-os:
+    name: ${{ matrix.os }} / ${{ matrix.recipe }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+        recipe: ${{ fromJSON(inputs.recipe != '' && inputs.recipe != 'all' && format('["{0}"]', inputs.recipe) || '["express-mongoose","vite-react","nextjs","nestjs-prisma"]') }}
+    env:
+      RECIPE: ${{ matrix.recipe }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Verify recipe
+        run: node scripts/verify-recipes.mjs --recipe "$RECIPE"

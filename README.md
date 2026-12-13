@@ -6,7 +6,7 @@ Scaffold verified TypeScript projects, add capabilities to existing ones, and in
 
 ## Planned for v0.1
 
-- All planned templates are in. Still to come: CI on Linux and macOS, release readiness (P7).
+- All planned templates are in. CI (Linux, Windows, nightly macOS) and the release workflow are written; their first GitHub runs and the first npm release are still to come (P7).
 
 Supported today: npm and pnpm, Node.js 22.12 or newer. The planned items above are not available yet. See [docs/PRD.md](docs/PRD.md) for scope and [docs/TASKS.md](docs/TASKS.md) for status.
 

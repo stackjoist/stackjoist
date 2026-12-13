@@ -1,7 +1,7 @@
 // Full recipe verification: generate each recipe with each package manager using the
 // built CLI, install for real, then run the generated project's own checks.
 // Usage: node scripts/verify-recipes.mjs [--recipe <id>] [--pm npm|pnpm] [--keep]
-import { access, mkdtemp, rm } from 'node:fs/promises';
+import { access, appendFile, mkdtemp, rm } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -27,6 +27,15 @@ const { values } = parseArgs({
 });
 const selected = recipes.filter((r) => !values.recipe || values.recipe.includes(r.id));
 const packageManagers = values.pm ?? ['npm', 'pnpm'];
+// A typo must never turn into an empty, "passing" run.
+const unknownRecipes = (values.recipe ?? []).filter((id) => !recipes.some((r) => r.id === id));
+const unknownPms = packageManagers.filter((pm) => pm !== 'npm' && pm !== 'pnpm');
+if (unknownRecipes.length > 0 || unknownPms.length > 0) {
+  console.error(
+    `Unknown ${unknownRecipes.length > 0 ? `recipe: ${unknownRecipes.join(', ')}` : `package manager: ${unknownPms.join(', ')}`}. Recipes: ${recipes.map((r) => r.id).join(', ')}; package managers: npm, pnpm.`,
+  );
+  process.exit(2);
+}
 const report = [];
 
 /** A port that is free right now, so E2E never collides with servers already running here. */
@@ -116,6 +125,18 @@ for (const recipe of selected) {
     }
     report.push({ label, rows });
   }
+}
+
+// In GitHub Actions, also write the results as a table on the run's summary page.
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const lines = ['| Recipe / package manager | Check | Result |', '| --- | --- | --- |'];
+  for (const { label, rows } of report) {
+    for (const row of rows) lines.push(`| ${label} | ${row.name} | ${row.status} |`);
+  }
+  await appendFile(
+    process.env.GITHUB_STEP_SUMMARY,
+    `## Recipe verification\n\n${lines.join('\n')}\n`,
+  );
 }
 
 const failed = report.filter((r) => r.rows.some((row) => row.status === 'FAIL'));

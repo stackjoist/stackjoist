@@ -1,0 +1,3 @@
+# Findings reviewed and accepted as not secret. One fingerprint per line.
+# A fake AWS key in a test fixture for the file-guard hook (now built at runtime in the test).
+f77bfc7cc208ce2da7282472b08c2649b17f976e:test/unit/hooks.test.ts:aws-access-token:65

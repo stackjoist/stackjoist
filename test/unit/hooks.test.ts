@@ -62,7 +62,13 @@ describe('stackjoist-file-guard', () => {
     [{ file_path: '/p/.env.production', content: 'A=1' }, 'deny'],
     [{ file_path: '/p/.env.example', content: 'A=' }, 'none'],
     [{ file_path: '/p/src/a.ts', content: 'export {}' }, 'none'],
-    [{ file_path: '/p/src/a.ts', new_string: 'const k = "AKIAABCDEFGHIJKLMNOP"' }, 'ask'],
+    [
+      {
+        file_path: '/p/src/a.ts',
+        new_string: `const k = "${['AKIA', 'ABCDEFGHIJKLMNOP'].join('')}"`,
+      },
+      'ask',
+    ],
     [{ file_path: '/p/key.pem', content: '-----BEGIN PRIVATE KEY-----\nabc' }, 'ask'],
     [{ file_path: '/p/a.ts', edits: [{ new_string: `t = "ghp_${'a'.repeat(36)}"` }] }, 'ask'],
   ])('%j -> %s', async (toolInput, expected) => {

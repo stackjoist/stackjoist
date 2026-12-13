@@ -18,11 +18,12 @@ Results are always reported as PASS / FAIL / NOT RUN / BLOCKED.
 
 ## Commands
 
-See [DEVELOPMENT.md](DEVELOPMENT.md) for the verified commands.
+See [DEVELOPMENT.md](DEVELOPMENT.md) for the verified commands and the CI workflows that run them (`ci.yml` on every push and PR, `recipes.yml` nightly, `canary.yml` weekly).
 
 ## Known gaps
 
-- Docker-based checks cannot run on the current dev machine.
+- Docker-based checks cannot run on the current dev machine; they run in the nightly `recipes.yml` on Ubuntu. macOS is covered only by that nightly run.
+- The workflows themselves are proven only by real GitHub runs after a push.
 - UI recipe E2E runs in Chromium only; Firefox and WebKit are not tested. Automated axe checks do not replace a manual screen-reader check.
 - Upstream-based recipes need network access to the npm registry during `create`.
 - `add ai-workflows` on a generated Next.js project conflicts on `AGENTS.md` (ADR-018); not covered by an automated test yet.
