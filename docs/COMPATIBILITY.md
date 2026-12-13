@@ -29,5 +29,7 @@ Versions checked with `npm view` on 2026-10-26 and refreshed on 2026-12-12. "Pin
 - create-next-app uses saved user preferences for options that are not passed; the recipe passes every option explicitly.
 - `prisma`'s `latest` dist-tag pointed to `8.0.0-rc.27` on 2026-10-26 and `8.0.0-rc.43` on 2026-12-12; StackJoist uses the 7.x stable line (ADR-002, ADR-019).
 - @nestjs/cli 12.0.15 writes CRLF line endings on Windows and LF elsewhere; the recipe converts them to LF before the hash check (ADR-019). It also writes `AGENTS.md`/`CLAUDE.md` (kept) even with `--no-observe`.
+- create-next-app 16.5.1 ends `package.json` with `os.EOL` (CRLF on Windows); the recipe hashes it as LF, so the manifest is the same on every OS (found by the first GitHub `recipes.yml` run on 2026-12-13).
+- `@testing-library/jest-dom/vitest` loads `vitest` through Node's resolver; when the project path is a Windows 8.3 short path (GitHub's Windows runners: `C:\Users\RUNNER~1\...`), that is a second copy and its matchers miss the test's `expect` ("Invalid Chai property"). The Vite and Next.js templates call `expect.extend(matchers)` in their test setup instead.
 - Prisma 7 does not load `.env`; the generated `prisma.config.ts` and `src/main.ts` use `process.loadEnvFile()`. `prisma migrate dev` against `@prisma/dev` 0.24.17 failed with P1017; `migrate deploy` works.
 - npm 12 and pnpm 12 block the install scripts of `prisma` and `@prisma/engines`; the generated project does not need them (its own `postinstall` runs `prisma generate`).
