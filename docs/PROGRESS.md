@@ -35,7 +35,7 @@
 | Fixes: Next.js manifest hashed as LF; templates use `expect.extend(matchers)`. Reproduced the Windows failure locally with a short `TEMP` path, then `verify-recipes` vite-react + nextjs × npm + pnpm under that path                       | PASS (4/4 locally; GitHub re-run below)                                         |
 | `recipes.yml` re-run on `a175ac7` (all recipes, Linux/Windows/macOS)                                                                                                                                                                         | PASS (12/12 jobs)                                                               |
 | Canary now always checks the pinned output (2026-12-14): local run all "pinned output matches"; with vite-react pinned to 9.3.0 in `dist` it reports `PINNED OUTPUT DIFFERS (changed: package.json, README.md)` + bump candidate and exits 1 | PASS                                                                            |
-| Three-OS `canary.yml` on GitHub                                                                                                                                                                                                              | NOT RUN: needs a push                                                           |
+| Three-OS `canary.yml` on GitHub (`67302e2`, dispatch 2026-12-14): Ubuntu, Windows, macOS                                                                                                                                                     | PASS (exit 0: pinned output matches everywhere, no newer releases differ)       |
 | release.yml end to end                                                                                                                                                                                                                       | NOT RUN: needs the owner's npm and GitHub setup (docs/RELEASING.md); no publish |
 | AGENTS.md block: unit tests (blocks, engine, add); mutations (insert at bottom, overwrite edited block) fail them                                                                                                                            | PASS                                                                            |
 | AGENTS.md block on real projects: generated `nextjs` and `nestjs-prisma` (npm), `add ai-workflows --yes`: all checks PASS, block on top, framework text below byte-identical; `next dev` start keeps it; re-run is "up to date"              | PASS                                                                            |
@@ -51,4 +51,4 @@
 
 ## Next
 
-Owner: the one-time release setup in docs/RELEASING.md, then v0.1.0. After pushing: start `canary.yml` once by hand to see the new three-OS check green.
+Owner: the one-time release setup in docs/RELEASING.md, then v0.1.0.
