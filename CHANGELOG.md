@@ -4,7 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-First public version (planned as 0.1.0).
+## [0.1.0] - 2026-12-14
+
+First public version.
 
 ### Added
 

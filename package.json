@@ -1,6 +1,6 @@
 {
   "name": "create-stackjoist",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Scaffold verified TypeScript projects and install a versioned AI development workflow.",
   "keywords": [
     "create",
