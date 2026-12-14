@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**P7 — CI, docs, release readiness: in progress** (2026-12-13). Everything is written and checked locally; the workflows still need their first real GitHub runs (after the owner pushes). Nothing has been published.
+**P7 — CI, docs, release readiness: done** (2026-12-14). `ci.yml`, `recipes.yml` (12/12 jobs) and `canary.yml` are green on GitHub. `release.yml` has not run: its first run is the v0.1.0 release (owner action). Nothing has been published.
 
 ## Last completed
 
@@ -32,7 +32,8 @@
 | First GitHub `canary.yml` run (dispatch, 2026-12-13)                                                                                                                                                                            | PASS                                                                            |
 | First GitHub `recipes.yml` run (all recipes): express-mongoose and nestjs-prisma PASS on Linux/Windows/macOS; vite-react PASS on Linux/macOS                                                                                    | PASS (8 of 12 jobs)                                                             |
 | Same run: nextjs FAIL on Linux/macOS (`package.json` hash: create-next-app writes CRLF on Windows, where the manifest was made); nextjs and vite-react FAIL on Windows (jest-dom matchers lost under an 8.3 short temp path)    | FAIL → fixed, see next row                                                      |
-| Fixes: Next.js manifest hashed as LF; templates use `expect.extend(matchers)`. Reproduced the Windows failure locally with a short `TEMP` path, then `verify-recipes` vite-react + nextjs × npm + pnpm under that path          | PASS (4/4 locally); GitHub re-run pending                                       |
+| Fixes: Next.js manifest hashed as LF; templates use `expect.extend(matchers)`. Reproduced the Windows failure locally with a short `TEMP` path, then `verify-recipes` vite-react + nextjs × npm + pnpm under that path          | PASS (4/4 locally; GitHub re-run below)                                         |
+| `recipes.yml` re-run on `a175ac7` (all recipes, Linux/Windows/macOS)                                                                                                                                                            | PASS (12/12 jobs)                                                               |
 | release.yml end to end                                                                                                                                                                                                          | NOT RUN: needs the owner's npm and GitHub setup (docs/RELEASING.md); no publish |
 | AGENTS.md block: unit tests (blocks, engine, add); mutations (insert at bottom, overwrite edited block) fail them                                                                                                               | PASS                                                                            |
 | AGENTS.md block on real projects: generated `nextjs` and `nestjs-prisma` (npm), `add ai-workflows --yes`: all checks PASS, block on top, framework text below byte-identical; `next dev` start keeps it; re-run is "up to date" | PASS                                                                            |
@@ -48,4 +49,4 @@
 
 ## Next
 
-Push the fixes and re-run `recipes.yml` (all recipes); when it is green, close P7. Before v0.1.0: the one-time release setup in docs/RELEASING.md.
+Owner: the one-time release setup in docs/RELEASING.md, then v0.1.0. Recommended engineering follow-up: let `canary.yml` regenerate the pinned generator versions weekly and compare them with the manifests (it now compares only when a newer version exists, so the Next.js line-ending mismatch slipped through).

@@ -4,17 +4,17 @@ Status values: Todo / In Progress / Blocked / Done. Phases follow the approved b
 
 ## Roadmap
 
-| Phase | Goal                                                                                                                         | Depends on | Status      |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------- |
-| P0    | Audit, baseline, decisions, docs                                                                                             | —          | Done        |
-| P1    | CLI core                                                                                                                     | P0         | Done        |
-| P2    | Recipe engine + Express + MongoDB + Mongoose                                                                                 | P1         | Done        |
-| P3    | Add-on engine + `ai-workflows` (Claude Code) + `ci-github`                                                                   | P1         | Done        |
-| P4    | Vite + React + TS + Tailwind                                                                                                 | P2         | Done        |
-| P5    | Next.js + TS + Tailwind                                                                                                      | P4         | Done        |
-| P6    | NestJS + PostgreSQL + Prisma 7.x                                                                                             | P2         | Done        |
-| P7    | CI, docs, release readiness v0.1 (no publish)                                                                                | P2–P6      | In Progress |
-| P8    | Multi-agent: Codex + Google Antigravity adapters; expanded skills library (UI/UX design, and more, owner request 2026-10-26) | P3         | Todo        |
+| Phase | Goal                                                                                                                         | Depends on | Status            |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------- |
+| P0    | Audit, baseline, decisions, docs                                                                                             | —          | Done              |
+| P1    | CLI core                                                                                                                     | P0         | Done              |
+| P2    | Recipe engine + Express + MongoDB + Mongoose                                                                                 | P1         | Done              |
+| P3    | Add-on engine + `ai-workflows` (Claude Code) + `ci-github`                                                                   | P1         | Done              |
+| P4    | Vite + React + TS + Tailwind                                                                                                 | P2         | Done              |
+| P5    | Next.js + TS + Tailwind                                                                                                      | P4         | Done              |
+| P6    | NestJS + PostgreSQL + Prisma 7.x                                                                                             | P2         | Done              |
+| P7    | CI, docs, release readiness v0.1 (no publish)                                                                                | P2–P6      | Done (2026-12-14) |
+| P8    | Multi-agent: Codex + Google Antigravity adapters; expanded skills library (UI/UX design, and more, owner request 2026-10-26) | P3         | Todo              |
 
 ---
 
@@ -126,14 +126,14 @@ Status values: Todo / In Progress / Blocked / Done. Phases follow the approved b
 **Goal:** prove v0.1 on Linux, Windows and macOS in CI, catch upstream changes and leaked secrets, and prepare a safe, manual release path.
 **Non-goals:** publishing to npm or creating a GitHub Release (owner action), a docs website, E2E in the `ci-github` add-on, SEO copy (needs an approved keyword list).
 
-| ID   | Task                    | Acceptance criteria                                                                                                                                          | Verification                                     | Status                                                                          |
-| ---- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| T7.1 | CI workflow             | `pnpm check` on Ubuntu + Windows × Node 22/24 on push and PR; `pnpm audit --prod`; gitleaks CLI over full history; SHA-pinned actions; read-only permissions | YAML parse + pin check locally; GitHub run       | Done (GitHub runs green 2026-12-13)                                             |
-| T7.2 | Nightly recipe workflow | `verify-recipes` for every recipe on Ubuntu (PostgreSQL service, Docker), Windows, macOS; manual run for one recipe; results table on the run summary        | YAML parse locally; GitHub run                   | First run: 8/12 PASS; fixes for the 4 failures verified locally; re-run pending |
-| T7.3 | Upstream canary         | `scripts/upstream-canary.mjs` + weekly workflow: reports newer generator releases and fails when their output differs; shared `scripts/lib/upstream.mjs`     | local run; diff path checked with an old version | Done (GitHub run green 2026-12-13)                                              |
-| T7.4 | Secret scan             | gitleaks v8.30.1 over the full history: no leaks; the one false positive (fake AWS key fixture) built at runtime and listed in `.gitleaksignore`             | local gitleaks run                               | Done                                                                            |
-| T7.5 | Release tooling         | `scripts/release-check.mjs` (+ tests) and manual `release.yml` (environment approval, trusted publishing, publish before tag/Release)                        | unit tests; YAML parse                           | Local checks done; GitHub run pending                                           |
-| T7.6 | Docs                    | CHANGELOG.md, RELEASING.md, ADR-020, DEVELOPMENT, TESTING, SECURITY, README, PROGRESS                                                                        | review                                           | Done                                                                            |
+| ID   | Task                    | Acceptance criteria                                                                                                                                          | Verification                                     | Status                                              |
+| ---- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ | --------------------------------------------------- |
+| T7.1 | CI workflow             | `pnpm check` on Ubuntu + Windows × Node 22/24 on push and PR; `pnpm audit --prod`; gitleaks CLI over full history; SHA-pinned actions; read-only permissions | YAML parse + pin check locally; GitHub run       | Done (GitHub runs green 2026-12-13)                 |
+| T7.2 | Nightly recipe workflow | `verify-recipes` for every recipe on Ubuntu (PostgreSQL service, Docker), Windows, macOS; manual run for one recipe; results table on the run summary        | YAML parse locally; GitHub run                   | Done (GitHub run 12/12 green 2026-12-14)            |
+| T7.3 | Upstream canary         | `scripts/upstream-canary.mjs` + weekly workflow: reports newer generator releases and fails when their output differs; shared `scripts/lib/upstream.mjs`     | local run; diff path checked with an old version | Done (GitHub run green 2026-12-13)                  |
+| T7.4 | Secret scan             | gitleaks v8.30.1 over the full history: no leaks; the one false positive (fake AWS key fixture) built at runtime and listed in `.gitleaksignore`             | local gitleaks run                               | Done                                                |
+| T7.5 | Release tooling         | `scripts/release-check.mjs` (+ tests) and manual `release.yml` (environment approval, trusted publishing, publish before tag/Release)                        | unit tests; YAML parse                           | Done (first real run is the owner's v0.1.0 release) |
+| T7.6 | Docs                    | CHANGELOG.md, RELEASING.md, ADR-020, DEVELOPMENT, TESTING, SECURITY, README, PROGRESS                                                                        | review                                           | Done                                                |
 
 ## AGENTS.md policy block (owner request, 2026-12-13)
 
