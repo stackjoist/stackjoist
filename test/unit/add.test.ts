@@ -138,6 +138,33 @@ describe('runAdd', () => {
     ]);
   });
 
+  it('installs for Antigravity: shared skills and subagents, no hooks (ADR-023)', async () => {
+    const root = await project();
+    const ctx = makeContext({ cwd: root });
+    await runAdd({ ...opts, targets: ['antigravity'] }, ctx, addons);
+    const result = ctx.output.results[0] as {
+      ok: boolean;
+      checks: Array<{ name: string; status: string }>;
+    };
+    expect(result.ok).toBe(true);
+    expect(result.checks.filter((c) => c.status === 'FAIL')).toEqual([]);
+    expect(result.checks.map((c) => c.name)).toContain('Antigravity agents (.agents/agents)');
+    expect((await readdir(root)).sort()).toEqual([
+      '.agents',
+      '.stackjoist',
+      'AGENTS.md',
+      'docs',
+      'package.json',
+    ]);
+    expect((await readdir(path.join(root, '.agents'))).sort()).toEqual(['agents', 'skills']);
+    expect(await readdir(path.join(root, '.agents', 'agents'))).toHaveLength(6);
+    // Codex's openai.yaml is only written when Codex is chosen.
+    expect(await readdir(path.join(root, '.agents/skills/orchestrate'))).toEqual(['SKILL.md']);
+    expect(await readFile(path.join(root, '.agents/agents/planner.md'), 'utf8')).toMatch(
+      /^---\nname: planner\ndescription: ".*"\ntools: \[read_file\]\nmodel: inherit\n---\n/,
+    );
+  });
+
   it('keeps an existing CLAUDE.md and only adds the import line', async () => {
     const root = await project({ 'CLAUDE.md': '# Team notes\n' });
     await runAdd(opts, makeContext({ cwd: root }), addons);

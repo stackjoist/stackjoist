@@ -2,7 +2,7 @@
 
 Scaffold verified TypeScript projects, add capabilities to existing ones, and install a versioned AI development workflow for coding agents.
 
-> **Status: early development; v0.1.0 is on npm as `create-stackjoist`.** Four templates are available: `express-mongoose` (Express 5 + MongoDB/Mongoose API), `nestjs-prisma` (NestJS 12 + PostgreSQL/Prisma 7 API), `vite-react` (Vite + React + TypeScript + Tailwind CSS single-page app) and `nextjs` (Next.js App Router + TypeScript + Tailwind CSS), the last two with light/dark/system themes, Vitest and Playwright + axe. All are verified with npm and pnpm on Windows. The `add` command offers `ai-workflows` (skills, subagents and safety hooks for Claude Code and OpenAI Codex, chosen with `--agents`) and `ci-github`. See [docs/PROGRESS.md](docs/PROGRESS.md) for the current state.
+> **Status: early development; v0.1.0 is on npm as `create-stackjoist`.** Four templates are available: `express-mongoose` (Express 5 + MongoDB/Mongoose API), `nestjs-prisma` (NestJS 12 + PostgreSQL/Prisma 7 API), `vite-react` (Vite + React + TypeScript + Tailwind CSS single-page app) and `nextjs` (Next.js App Router + TypeScript + Tailwind CSS), the last two with light/dark/system themes, Vitest and Playwright + axe. All are verified with npm and pnpm on Windows. The `add` command offers `ai-workflows` (skills, subagents and safety hooks for Claude Code, OpenAI Codex and Google Antigravity, chosen with `--agents`) and `ci-github`. See [docs/PROGRESS.md](docs/PROGRESS.md) for the current state.
 
 ## Planned for v0.1
 
@@ -21,7 +21,7 @@ npx create-stackjoist doctor
 # inside an existing project
 npx create-stackjoist add ai-workflows --dry-run
 npx create-stackjoist add ai-workflows
-npx create-stackjoist add ai-workflows --agents claude-code,codex
+npx create-stackjoist add ai-workflows --agents claude-code,codex,antigravity
 npx create-stackjoist add ci-github
 ```
 

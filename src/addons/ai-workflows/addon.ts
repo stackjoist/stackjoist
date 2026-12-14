@@ -5,6 +5,11 @@ import { readFileInside } from '../../core/fs-safe.js';
 import { findBlock } from '../blocks.js';
 import type { Addon, AddonCheck, FileChange } from '../types.js';
 import {
+  ANTIGRAVITY_AGENTS_DIR,
+  antigravityAgent,
+  validateAntigravityAgent,
+} from './antigravity.js';
+import {
   CODEX_AGENTS_DIR,
   CODEX_HOOKS_DIR,
   CODEX_HOOKS_FILE,
@@ -21,10 +26,11 @@ import { validateAgent, validatePolicy, validateSkill } from './validate.js';
 const AI_ROOT = path.join(ASSETS_ROOT, 'ai');
 /** Marker id of the policy block in AGENTS.md. */
 export const POLICY_BLOCK = 'policy';
-/** Coding agents the workflow can be installed for (T8.2); Codex and Antigravity follow in P8. */
+/** Coding agents the workflow can be installed for (T8.2, ADR-023). */
 export const AGENT_TARGETS = [
   { id: 'claude-code', label: 'Claude Code' },
   { id: 'codex', label: 'OpenAI Codex' },
+  { id: 'antigravity', label: 'Google Antigravity' },
 ] as const;
 const READ_ONLY_AGENTS = new Set(['planner', 'code-reviewer', 'security-reviewer', 'ui-reviewer']);
 
@@ -83,6 +89,7 @@ export async function verifyInstalled(
     checks.push(await verifySharedSkills(root));
   }
   if (targets.includes('codex')) checks.push(...(await verifyCodex(root)));
+  if (targets.includes('antigravity')) checks.push(await verifyAntigravity(root));
   checks.push({
     name: 'skills trigger and behave well in the chosen agents',
     status: 'NOT RUN',
@@ -91,7 +98,8 @@ export async function verifyInstalled(
   return checks;
 }
 
-async function sharedSkillChanges(): Promise<FileChange[]> {
+/** Skills in .agents/skills/; Codex's agents/openai.yaml only when Codex is chosen. */
+async function sharedSkillChanges(forCodex: boolean): Promise<FileChange[]> {
   const changes: FileChange[] = [];
   for (const file of await listFiles(path.join(AI_ROOT, 'skills'))) {
     const target = `${SHARED_SKILLS_DIR}/${file}`;
@@ -102,7 +110,7 @@ async function sharedSkillChanges(): Promise<FileChange[]> {
     }
     const { skill, openaiYaml } = sharedSkill(content);
     changes.push({ kind: 'managed', path: target, content: skill });
-    if (openaiYaml) {
+    if (openaiYaml && forCodex) {
       const dir = target.slice(0, -'SKILL.md'.length);
       changes.push({ kind: 'managed', path: `${dir}agents/openai.yaml`, content: openaiYaml });
     }
@@ -134,6 +142,35 @@ async function codexChanges(): Promise<FileChange[]> {
     edit: mergeCodexHooks,
   });
   return changes;
+}
+
+async function antigravityChanges(): Promise<FileChange[]> {
+  const changes: FileChange[] = [];
+  for (const file of await listFiles(path.join(AI_ROOT, 'agents'))) {
+    changes.push({
+      kind: 'managed',
+      path: `${ANTIGRAVITY_AGENTS_DIR}/${file}`,
+      content: antigravityAgent(await readAsset(`agents/${file}`)),
+    });
+  }
+  return changes;
+}
+
+async function verifyAntigravity(root: string): Promise<AddonCheck> {
+  const problems: string[] = [];
+  for (const file of await listFiles(path.join(AI_ROOT, 'agents'))) {
+    const target = `${ANTIGRAVITY_AGENTS_DIR}/${file}`;
+    const text = await readFileInside(root, target);
+    const readOnly = READ_ONLY_AGENTS.has(file.replace(/\.md$/, ''));
+    if (text === undefined) problems.push(`${target} is missing`);
+    else
+      problems.push(...validateAntigravityAgent(text, { readOnly }).map((p) => `${target}: ${p}`));
+  }
+  return {
+    name: `Antigravity agents (${ANTIGRAVITY_AGENTS_DIR})`,
+    status: problems.length === 0 ? 'PASS' : 'FAIL',
+    ...(problems.length ? { detail: problems.join('; ') } : {}),
+  };
 }
 
 async function verifySharedSkills(root: string): Promise<AddonCheck> {
@@ -248,7 +285,7 @@ export const aiWorkflows: Addon = {
   id: 'ai-workflows',
   title: 'AI workflow for coding agents',
   description:
-    'AGENTS.md policy, 11 skills, 6 subagents and 3 safety hooks for Claude Code and OpenAI Codex',
+    'AGENTS.md policy, 11 skills, 6 subagents and safety hooks for Claude Code, OpenAI Codex and Google Antigravity',
   version: '0.1.0',
   targets: {
     option: 'agents',
@@ -266,9 +303,10 @@ export const aiWorkflows: Addon = {
     ];
     if (ctx.targets.includes('claude-code')) changes.push(...(await claudeCodeChanges()));
     if (ctx.targets.includes('codex') || ctx.targets.includes('antigravity')) {
-      changes.push(...(await sharedSkillChanges()));
+      changes.push(...(await sharedSkillChanges(ctx.targets.includes('codex'))));
     }
     if (ctx.targets.includes('codex')) changes.push(...(await codexChanges()));
+    if (ctx.targets.includes('antigravity')) changes.push(...(await antigravityChanges()));
     return changes;
   },
   verify: verifyInstalled,
@@ -298,6 +336,16 @@ export const aiWorkflows: Addon = {
       nextSteps: [
         'Codex: trust this project, then open /hooks and approve the StackJoist hooks (Codex skips project hooks until then).',
         'Codex: commit .agents/skills/ and .codex/; skills load automatically, or call one with $<skill-name>.',
+      ],
+    },
+    antigravity: {
+      limitations: [
+        'Antigravity: no StackJoist hooks yet (its project hooks fail open and the tool input is undocumented); the policy and your Antigravity permission settings are the controls.',
+        'Antigravity: subagents only get the documented tools (read_file, edit_file, write_file, run_command); Grep and Glob map to read_file, WebFetch is dropped, and read-only reviewers that run commands are read-only by instruction only.',
+      ],
+      nextSteps: [
+        'Antigravity: open this project, check that the skills and the 6 agents in .agents/agents/ are listed, and commit .agents/.',
+        'Antigravity: call a skill with /<skill-name>; the main agent starts subagents with invoke_subagent.',
       ],
     },
   },

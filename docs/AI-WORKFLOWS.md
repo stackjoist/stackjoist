@@ -8,7 +8,7 @@ npx create-stackjoist add ai-workflows             # apply (asks first)
 npx create-stackjoist add ai-workflows --agents claude-code --yes
 ```
 
-`--agents` picks the coding agents (comma-separated). Without it, a re-run uses the agents recorded in `.stackjoist/state.json`; a first run asks when there is more than one choice, and `--yes` installs for `claude-code`. The agents are `claude-code` and `codex` (OpenAI Codex); Antigravity follows in P8 (ADR-023). Choosing fewer agents later does not remove files installed for the others.
+`--agents` picks the coding agents (comma-separated). Without it, a re-run uses the agents recorded in `.stackjoist/state.json`; a first run asks when there is more than one choice, and `--yes` installs for `claude-code`. The agents are `claude-code`, `codex` (OpenAI Codex) and `antigravity` (Google Antigravity) (ADR-023). Choosing fewer agents later does not remove files installed for the others.
 
 ## Platform facts this relies on
 
@@ -106,6 +106,32 @@ From the Codex docs ([skills](https://learn.chatgpt.com/docs/build-skills), [cus
 | `.codex/hooks.json`                                            | merged   | PreToolUse `^Bash$` and `^(apply_patch\|Edit\|Write)$`, SessionStart; your own hooks and keys are kept; commands start at `$(git rev-parse --show-toplevel)` |
 
 In Codex mode (`--agent codex`) the guards block instead of asking: the reason tells Codex to show you the exact command so you run it yourself. The file guard reads the paths (`*** Add File`, `*** Update File`, `*** Delete File`, `*** Move to`) and the added lines of an `apply_patch`. The hook commands work in bash and PowerShell, not in cmd.exe; the Codex docs do not say which shell runs them on Windows.
+
+## Google Antigravity (`--agents antigravity`)
+
+From the Antigravity docs ([skills](https://antigravity.google/docs/skills), [subagents](https://antigravity.google/docs/subagents), [hooks](https://antigravity.google/docs/hooks)), checked 2026-12-14: AGENTS.md is read (each file cut at 24,000 bytes; ADR-022 keeps the core under 20,000); skills in `.agents/skills/`; workspace subagents in `.agents/agents/<name>.md` with `name` and `description` required, `tools` (default `[]`) and `model` (`inherit`, `flash` or `pro`). The docs name only the tools `read_file`, `edit_file`, `write_file` and `run_command`, and warn that an unknown tool name may make a subagent hang.
+
+| Path                                          | Kind    | Notes                                                                                                                                                       |
+| --------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.agents/skills/*/SKILL.md` (+ `references/`) | managed | The same 11 shared skills as for Codex (no `openai.yaml` unless Codex is also chosen)                                                                       |
+| `.agents/agents/*.md`                         | managed | The 6 agents; `model: inherit`; tools mapped Read/Grep/Glob → `read_file`, Edit → `edit_file`, Write → `write_file`, Bash → `run_command`, WebFetch dropped |
+
+| Agent                                               | Antigravity tools                                     |
+| --------------------------------------------------- | ----------------------------------------------------- |
+| `planner`                                           | `read_file`                                           |
+| `implementer`, `test-engineer`                      | `read_file`, `edit_file`, `write_file`, `run_command` |
+| `code-reviewer`, `security-reviewer`, `ui-reviewer` | `read_file`, `run_command`                            |
+
+No hooks are installed for Antigravity yet (owner decision 2026-12-14): its workspace hooks fail open and the docs do not describe the tool input, so the guards could not be tested against it. Rely on the policy and on Antigravity's own permission settings. An unknown Claude Code tool in an agent makes the install stop instead of writing a name Antigravity might not know.
+
+## Manual checklist (Antigravity)
+
+In a scratch project after `add ai-workflows --agents antigravity`, opened in Antigravity:
+
+1. The agent follows AGENTS.md (ask it which section covers verification; it should name section 10 and know about `docs/ai/policy-reference.md`).
+2. The 11 skills are listed and `/plan-task` starts one.
+3. The 6 agents are listed; asking for the `planner` agent runs it, and it does not edit files.
+4. For a later task: record the JSON a workspace `PreToolUse` hook receives for a shell command and a file edit, so the guards can support Antigravity.
 
 ## Manual checklist (Codex)
 

@@ -2,6 +2,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  antigravityAgent,
+  antigravityTools,
+  validateAntigravityAgent,
+} from '../../src/addons/ai-workflows/antigravity.js';
+import {
   CODEX_HOOKS,
   codexAgentToml,
   mergeCodexHooks,
@@ -136,5 +141,52 @@ describe('shared skills for Codex and Antigravity', () => {
     );
     expect(explicit.openaiYaml).toContain('allow_implicit_invocation: false');
     expect(sharedSkill('---\nname: s\ndescription: d\n---\nBody\n').openaiYaml).toBeUndefined();
+  });
+});
+
+describe('Antigravity subagents (ADR-023)', () => {
+  const READ_ONLY = ['planner', 'code-reviewer', 'security-reviewer', 'ui-reviewer'];
+
+  it('converts every shipped agent with documented tool names only', async () => {
+    for (const file of await listFiles(path.join(AI, 'agents'))) {
+      const md = await readFile(path.join(AI, 'agents', file), 'utf8');
+      const out = antigravityAgent(md);
+      const name = file.replace(/\.md$/, '');
+      expect(validateAntigravityAgent(out, { readOnly: READ_ONLY.includes(name) }), file).toEqual(
+        [],
+      );
+      const { fields, body } = parseFrontmatter(out);
+      expect(Object.keys(fields)).toEqual(['name', 'description', 'tools', 'model']);
+      expect(fields['model']).toBe('inherit');
+      expect(JSON.parse(`"${fields['description']}"`)).toBe(
+        parseFrontmatter(md).fields['description'],
+      );
+      expect(body.trim()).toBe(parseFrontmatter(md).body.trim());
+    }
+  });
+
+  it('maps Claude Code tools and refuses tools without a documented equivalent', () => {
+    expect(antigravityTools('Read, Grep, Glob, WebFetch')).toEqual(['read_file']);
+    expect(antigravityTools('Read, Grep, Glob, Bash')).toEqual(['read_file', 'run_command']);
+    expect(antigravityTools('Read, Edit, Write, Grep, Glob, Bash')).toEqual([
+      'read_file',
+      'edit_file',
+      'write_file',
+      'run_command',
+    ]);
+    expect(() => antigravityTools('Read, NotebookEdit')).toThrow(/NotebookEdit/);
+  });
+
+  it('reports undocumented tools and edit tools on read-only agents', () => {
+    const agent = (tools: string) => `---\nname: a\ndescription: d\ntools: ${tools}\n---\nBody\n`;
+    expect(validateAntigravityAgent(agent('[read_file, grep]'), { readOnly: false })).toEqual([
+      'undocumented tool "grep" (may make the subagent hang)',
+    ]);
+    expect(validateAntigravityAgent(agent('[read_file, edit_file]'), { readOnly: true })).toEqual([
+      'read-only agent has edit tools',
+    ]);
+    expect(validateAntigravityAgent(agent('read_file'), { readOnly: false })).toEqual([
+      'tools is not a [list]',
+    ]);
   });
 });
