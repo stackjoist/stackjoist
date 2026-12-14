@@ -2,6 +2,8 @@
 
 ## Current phase
 
+**P8 — Codex and Antigravity support: engineering done, owner checklist pending** (2026-12-14). T8.1–T8.5, T8.7 and T8.8 are done and committed locally; T8.6 (checks inside real Codex and Antigravity) is the owner's.
+
 **P7 — CI, docs, release readiness: done** (2026-12-14). `ci.yml`, `recipes.yml` (12/12 jobs) and `canary.yml` are green on GitHub. **v0.1.0 is published on npm** (by hand, see Next); `release.yml` has not run yet and takes over from the next release.
 
 ## Last completed
@@ -61,4 +63,4 @@ T8.5 done (ADR-023): `--agents antigravity` installs the shared skills and `.age
 
 T8.7 done: `ui-ux-design` skill (12 skills now): understand the task, reuse the design system, flow, layout, spacing, typography, theme tokens and WCAG 2.2 AA contrast, components, states, interaction and target size, microcopy, performance, then `ui-verify`; a design note as output; limits and done-when. The implementer agent and `orchestrate` point to it for UI work. Checks: `pnpm check` PASS (308 tests); a wrong `name` in the new skill fails 8 tests; built CLI update of the three-agent scratch project: 7 files written (new skill in `.claude/skills/` and `.agents/skills/`, implementer in all three agent formats), all 8 checks PASS, re-run up to date. NOT RUN: whether the skill triggers well inside each agent (T8.6 checklist).
 
-Next: T8.6, the owner's checklist in Codex and Antigravity (docs/AI-WORKFLOWS.md); then T8.8 (docs: TESTING and a final pass). Release: add the npm trusted publisher shortly before the next release (it expires if unused for 2 days; tick "npm publish"), then release through `release.yml`.
+Next: T8.6, the owner's checklist in Codex and Antigravity (docs/AI-WORKFLOWS.md); T8.8 (docs) is done: TESTING.md and ARCHITECTURE.md now describe the three adapters. Release: add the npm trusted publisher shortly before the next release (it expires if unused for 2 days; tick "npm publish"), then release through `release.yml`.
