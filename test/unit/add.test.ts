@@ -1,7 +1,11 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { POLICY_BLOCK } from '../../src/addons/ai-workflows/addon.js';
+import { joinPolicy, REFERENCE_PATH } from '../../src/addons/ai-workflows/policy.js';
+import { findBlock } from '../../src/addons/blocks.js';
 import { addons } from '../../src/addons/registry.js';
+import { ASSETS_ROOT } from '../../src/core/assets.js';
 import { runAdd } from '../../src/commands/add.js';
 import { PreconditionError, UsageError } from '../../src/core/errors.js';
 import { fakeRunner, makeContext, okResult, scriptedPrompter, tempDir } from '../helpers.js';
@@ -55,6 +59,16 @@ describe('runAdd', () => {
     expect(result.checks.filter((c) => c.status === 'FAIL')).toEqual([]);
     expect(await readFile(path.join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n');
     expect(await readdir(path.join(root, '.claude', 'skills'))).toHaveLength(11);
+    // ADR-022: AGENTS.md holds the core, the reference file the rest; together, the owner policy.
+    const agentsMd = await readFile(path.join(root, 'AGENTS.md'), 'utf8');
+    const block = findBlock(agentsMd, POLICY_BLOCK);
+    expect(block.kind).toBe('found');
+    expect(Buffer.byteLength(agentsMd)).toBeLessThan(20_000);
+    const reference = await readFile(path.join(root, REFERENCE_PATH), 'utf8');
+    const source = await readFile(path.join(ASSETS_ROOT, 'ai', 'AGENTS.md'), 'utf8');
+    expect(joinPolicy({ core: block.kind === 'found' ? block.body : '', reference })).toBe(
+      source.replace(/\r\n/g, '\n').replace(/\n+$/, ''),
+    );
 
     const again = makeContext({ cwd: root });
     await runAdd(opts, again, addons);

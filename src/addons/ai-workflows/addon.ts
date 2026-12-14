@@ -4,6 +4,7 @@ import { ASSETS_ROOT, listFiles } from '../../core/assets.js';
 import { readFileInside } from '../../core/fs-safe.js';
 import { findBlock } from '../blocks.js';
 import type { Addon, AddonCheck, FileChange } from '../types.js';
+import { REFERENCE_PATH, splitPolicy, validateReference } from './policy.js';
 import { mergeClaudeMd, mergeSettings } from './settings.js';
 import { validateAgent, validatePolicy, validateSkill } from './validate.js';
 
@@ -40,16 +41,21 @@ export async function verifyInstalled(root: string): Promise<AddonCheck[]> {
   const checks: AddonCheck[] = [];
   const agentsMd = await readFileInside(root, 'AGENTS.md');
   const block = agentsMd === undefined ? undefined : findBlock(agentsMd, POLICY_BLOCK);
+  const reference = await readFileInside(root, REFERENCE_PATH);
   const policyProblems =
     block === undefined
       ? ['AGENTS.md is missing']
       : block.kind === 'found'
-        ? validatePolicy(block.body)
+        ? // The required text may sit in either part of the split policy (ADR-022).
+          validatePolicy(`${block.body}\n${reference ?? ''}`)
         : block.kind === 'malformed'
           ? [`StackJoist block markers: ${block.reason}`]
           : ['AGENTS.md has no StackJoist policy block'];
+  policyProblems.push(
+    ...(reference === undefined ? [`${REFERENCE_PATH} is missing`] : validateReference(reference)),
+  );
   checks.push({
-    name: 'policy (AGENTS.md)',
+    name: `policy (AGENTS.md + ${REFERENCE_PATH})`,
     status: policyProblems.length === 0 ? 'PASS' : 'FAIL',
     ...(policyProblems.length ? { detail: policyProblems.join('; ') } : {}),
   });
@@ -107,9 +113,12 @@ export const aiWorkflows: Addon = {
   version: '0.1.0',
   incompatibility: () => undefined,
   async changes() {
-    // The policy lives in its own block, so AGENTS.md can also hold other tools' text (ADR-021).
+    // The policy lives in its own block, so AGENTS.md can also hold other tools' text (ADR-021),
+    // and part of it moves to a reference file so agents load all of it (ADR-022).
+    const policy = splitPolicy(await readAsset('AGENTS.md'));
     const changes: FileChange[] = [
-      { kind: 'block', path: 'AGENTS.md', id: POLICY_BLOCK, content: await readAsset('AGENTS.md') },
+      { kind: 'block', path: 'AGENTS.md', id: POLICY_BLOCK, content: policy.core },
+      { kind: 'managed', path: REFERENCE_PATH, content: policy.reference },
     ];
     for (const { asset, target } of await claudeCodeFiles()) {
       changes.push({ kind: 'managed', path: target, content: await readAsset(asset) });
@@ -139,7 +148,7 @@ export const aiWorkflows: Addon = {
   ],
   nextSteps: [
     'Restart Claude Code in this project so it loads the new skills, agents and hooks.',
-    'Review .claude/settings.json and commit AGENTS.md, CLAUDE.md, .claude/ and .stackjoist/state.json.',
+    `Review .claude/settings.json and commit AGENTS.md, ${REFERENCE_PATH}, CLAUDE.md, .claude/ and .stackjoist/state.json.`,
     'Try /orchestrate <task> or /release-prep; other skills load automatically when relevant.',
   ],
 };

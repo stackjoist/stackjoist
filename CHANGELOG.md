@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- `add ai-workflows`: the policy in `AGENTS.md` is now a shorter core (about 15 KB), and policy sections 3, 4, 7, 8, 9 and 11 move verbatim to `docs/ai/policy-reference.md`, so Codex (32 KiB limit) and Antigravity (24,000 bytes per file) load all of it. Re-running the add-on updates existing installs.
+
 ## [0.1.0] - 2026-12-14
 
 First public version.
