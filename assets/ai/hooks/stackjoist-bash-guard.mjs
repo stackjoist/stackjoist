@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Installed by StackJoist (managed file). Claude Code PreToolUse hook for the Bash tool.
+// With `--agent codex` it runs as an OpenAI Codex hook: Codex cannot "ask" from a PreToolUse
+// hook (it would run the tool anyway), so every "ask" becomes "deny" with the same reason.
 // Asks for human confirmation before destructive or externally visible commands.
 // Hooks are best-effort: the real controls are permission rules, CI and code review.
 // If this script cannot parse its input it allows the call (fails open) rather than
@@ -40,6 +42,8 @@ const RULES = [
   ],
 ];
 
+const CODEX = process.argv.slice(2).join(' ') === '--agent codex';
+
 async function readStdin() {
   let data = '';
   for await (const chunk of process.stdin) data += chunk;
@@ -64,12 +68,15 @@ async function main() {
   if (typeof command !== 'string') return;
   const reason = decide(command);
   if (!reason) return;
+  const ask = `StackJoist guard: ${reason}. AGENTS.md requires human approval for this.`;
   process.stdout.write(
     JSON.stringify({
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
-        permissionDecision: 'ask',
-        permissionDecisionReason: `StackJoist guard: ${reason}. AGENTS.md requires human approval for this.`,
+        permissionDecision: CODEX ? 'deny' : 'ask',
+        permissionDecisionReason: CODEX
+          ? `${ask} Blocked because Codex hooks cannot ask: tell the user the exact command and let them run it.`
+          : ask,
       },
     }),
   );

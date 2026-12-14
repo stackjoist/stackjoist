@@ -6,7 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- `stackjoist add ai-workflows --agents <list>`: choose the coding agents to install for; the choice is recorded in `.stackjoist/state.json` and reused on re-runs. Only `claude-code` exists so far.
+- `stackjoist add ai-workflows --agents <list>`: choose the coding agents to install for; the choice is recorded in `.stackjoist/state.json` and reused on re-runs.
+- `add ai-workflows --agents codex`: OpenAI Codex support. Installs the skills in `.agents/skills/` (shared with Antigravity), the agents as `.codex/agents/*.toml`, and the hook guards in `.codex/hooks.json`; in Codex the guards block risky commands with a reason instead of asking, and understand `apply_patch` edits.
 
 ### Changed
 

@@ -4,7 +4,17 @@ import { ASSETS_ROOT, listFiles } from '../../core/assets.js';
 import { readFileInside } from '../../core/fs-safe.js';
 import { findBlock } from '../blocks.js';
 import type { Addon, AddonCheck, FileChange } from '../types.js';
+import {
+  CODEX_AGENTS_DIR,
+  CODEX_HOOKS_DIR,
+  CODEX_HOOKS_FILE,
+  codexAgentToml,
+  mergeCodexHooks,
+  validateCodexAgent,
+  validateCodexHooks,
+} from './codex.js';
 import { REFERENCE_PATH, splitPolicy, validateReference } from './policy.js';
+import { SHARED_SKILLS_DIR, sharedSkill } from './shared.js';
 import { mergeClaudeMd, mergeSettings } from './settings.js';
 import { validateAgent, validatePolicy, validateSkill } from './validate.js';
 
@@ -12,7 +22,10 @@ const AI_ROOT = path.join(ASSETS_ROOT, 'ai');
 /** Marker id of the policy block in AGENTS.md. */
 export const POLICY_BLOCK = 'policy';
 /** Coding agents the workflow can be installed for (T8.2); Codex and Antigravity follow in P8. */
-export const AGENT_TARGETS = [{ id: 'claude-code', label: 'Claude Code' }] as const;
+export const AGENT_TARGETS = [
+  { id: 'claude-code', label: 'Claude Code' },
+  { id: 'codex', label: 'OpenAI Codex' },
+] as const;
 const READ_ONLY_AGENTS = new Set(['planner', 'code-reviewer', 'security-reviewer', 'ui-reviewer']);
 
 interface WorkflowManifest {
@@ -66,12 +79,104 @@ export async function verifyInstalled(
   });
 
   if (targets.includes('claude-code')) checks.push(...(await verifyClaudeCode(root)));
+  if (targets.includes('codex') || targets.includes('antigravity')) {
+    checks.push(await verifySharedSkills(root));
+  }
+  if (targets.includes('codex')) checks.push(...(await verifyCodex(root)));
   checks.push({
     name: 'skills trigger and behave well in the chosen agents',
     status: 'NOT RUN',
     detail: 'qualitative; see the manual checklist in the StackJoist docs',
   });
   return checks;
+}
+
+async function sharedSkillChanges(): Promise<FileChange[]> {
+  const changes: FileChange[] = [];
+  for (const file of await listFiles(path.join(AI_ROOT, 'skills'))) {
+    const target = `${SHARED_SKILLS_DIR}/${file}`;
+    const content = await readAsset(`skills/${file}`);
+    if (!file.endsWith('/SKILL.md')) {
+      changes.push({ kind: 'managed', path: target, content });
+      continue;
+    }
+    const { skill, openaiYaml } = sharedSkill(content);
+    changes.push({ kind: 'managed', path: target, content: skill });
+    if (openaiYaml) {
+      const dir = target.slice(0, -'SKILL.md'.length);
+      changes.push({ kind: 'managed', path: `${dir}agents/openai.yaml`, content: openaiYaml });
+    }
+  }
+  return changes;
+}
+
+async function codexChanges(): Promise<FileChange[]> {
+  const changes: FileChange[] = [];
+  for (const file of await listFiles(path.join(AI_ROOT, 'agents'))) {
+    const name = file.replace(/\.md$/, '');
+    changes.push({
+      kind: 'managed',
+      path: `${CODEX_AGENTS_DIR}/${name}.toml`,
+      content: codexAgentToml(await readAsset(`agents/${file}`)),
+    });
+  }
+  for (const file of await listFiles(path.join(AI_ROOT, 'hooks'))) {
+    changes.push({
+      kind: 'managed',
+      path: `${CODEX_HOOKS_DIR}/${file}`,
+      content: await readAsset(`hooks/${file}`),
+    });
+  }
+  changes.push({
+    kind: 'merge',
+    path: CODEX_HOOKS_FILE,
+    description: 'add StackJoist hooks for Codex',
+    edit: mergeCodexHooks,
+  });
+  return changes;
+}
+
+async function verifySharedSkills(root: string): Promise<AddonCheck> {
+  const files = await listFiles(path.join(AI_ROOT, 'skills'));
+  const problems: string[] = [];
+  for (const file of files.filter((f) => f.endsWith('/SKILL.md'))) {
+    const name = file.split('/')[0] ?? '';
+    const target = `${SHARED_SKILLS_DIR}/${file}`;
+    const text = await readFileInside(root, target);
+    if (text === undefined) continue; // reported as sidecar/conflict by the engine
+    const siblings = files
+      .filter((f) => f.startsWith(`${name}/`))
+      .map((f) => f.slice(name.length + 1));
+    problems.push(...validateSkill(name, text, siblings).map((p) => `${target}: ${p}`));
+  }
+  return {
+    name: `skills (${SHARED_SKILLS_DIR})`,
+    status: problems.length === 0 ? 'PASS' : 'FAIL',
+    ...(problems.length ? { detail: problems.join('; ') } : {}),
+  };
+}
+
+async function verifyCodex(root: string): Promise<AddonCheck[]> {
+  const problems: string[] = [];
+  for (const file of await listFiles(path.join(AI_ROOT, 'agents'))) {
+    const target = `${CODEX_AGENTS_DIR}/${file.replace(/\.md$/, '.toml')}`;
+    const text = await readFileInside(root, target);
+    if (text === undefined) problems.push(`${target} is missing`);
+    else problems.push(...validateCodexAgent(text).map((p) => `${target}: ${p}`));
+  }
+  const hookProblems = validateCodexHooks(await readFileInside(root, CODEX_HOOKS_FILE));
+  return [
+    {
+      name: `Codex agents (${CODEX_AGENTS_DIR})`,
+      status: problems.length === 0 ? 'PASS' : 'FAIL',
+      ...(problems.length ? { detail: problems.join('; ') } : {}),
+    },
+    {
+      name: `Codex hooks (${CODEX_HOOKS_FILE})`,
+      status: hookProblems.length === 0 ? 'PASS' : 'FAIL',
+      ...(hookProblems.length ? { detail: hookProblems.join('; ') } : {}),
+    },
+  ];
 }
 
 async function verifyClaudeCode(root: string): Promise<AddonCheck[]> {
@@ -141,8 +246,9 @@ async function claudeCodeChanges(): Promise<FileChange[]> {
 
 export const aiWorkflows: Addon = {
   id: 'ai-workflows',
-  title: 'AI workflow for Claude Code',
-  description: 'AGENTS.md policy, 11 skills, 6 subagents and 3 safety hooks for Claude Code',
+  title: 'AI workflow for coding agents',
+  description:
+    'AGENTS.md policy, 11 skills, 6 subagents and 3 safety hooks for Claude Code and OpenAI Codex',
   version: '0.1.0',
   targets: {
     option: 'agents',
@@ -159,18 +265,40 @@ export const aiWorkflows: Addon = {
       { kind: 'managed', path: REFERENCE_PATH, content: policy.reference },
     ];
     if (ctx.targets.includes('claude-code')) changes.push(...(await claudeCodeChanges()));
+    if (ctx.targets.includes('codex') || ctx.targets.includes('antigravity')) {
+      changes.push(...(await sharedSkillChanges()));
+    }
+    if (ctx.targets.includes('codex')) changes.push(...(await codexChanges()));
     return changes;
   },
   verify: verifyInstalled,
   limitations: [
-    'Claude Code only; other agents are planned separately.',
     'Hooks are best-effort safety nets; permission rules, CI and review remain the real controls.',
-    'Read-only reviewers cannot use Edit/Write, but Bash could still change files; review their commands.',
-    'Removal is not automated: delete the files listed in .stackjoist/state.json and the stackjoist hooks in .claude/settings.json.',
+    "Removal is not automated: delete the files listed in .stackjoist/state.json and the StackJoist hooks in the agents' hook settings.",
   ],
   nextSteps: [
-    'Restart Claude Code in this project so it loads the new skills, agents and hooks.',
-    `Review .claude/settings.json and commit AGENTS.md, ${REFERENCE_PATH}, CLAUDE.md, .claude/ and .stackjoist/state.json.`,
-    'Try /orchestrate <task> or /release-prep; other skills load automatically when relevant.',
+    `Commit AGENTS.md, ${REFERENCE_PATH} and .stackjoist/state.json with the agent files.`,
   ],
+  targetNotes: {
+    'claude-code': {
+      limitations: [
+        'Claude Code: read-only reviewers cannot use Edit/Write, but Bash could still change files; review their commands.',
+      ],
+      nextSteps: [
+        'Claude Code: restart it in this project, review .claude/settings.json, and commit CLAUDE.md and .claude/.',
+        'Claude Code: try /orchestrate <task> or /release-prep; other skills load automatically when relevant.',
+      ],
+    },
+    codex: {
+      limitations: [
+        'Codex: custom agents have no tool list, so the read-only reviewers are read-only by instruction only.',
+        'Codex: hooks cannot ask for approval, so risky commands and edits are blocked with the reason instead; Codex calls hooks a guardrail, not a complete enforcement boundary.',
+        'Codex on Windows: the docs do not say which shell runs hook commands; the commands work in bash and PowerShell, not in cmd.exe. Check them with the manual checklist.',
+      ],
+      nextSteps: [
+        'Codex: trust this project, then open /hooks and approve the StackJoist hooks (Codex skips project hooks until then).',
+        'Codex: commit .agents/skills/ and .codex/; skills load automatically, or call one with $<skill-name>.',
+      ],
+    },
+  },
 };

@@ -8,17 +8,30 @@ import { tempDir } from '../helpers.js';
 // Runs the real hook scripts as Claude Code would: JSON on stdin, decision on stdout.
 const hook = (name: string) => path.join(ASSETS_ROOT, 'ai', 'hooks', name);
 
-async function run(name: string, input: unknown, env: Record<string, string> = {}) {
-  const r = await execa('node', [hook(name)], {
+async function run(
+  name: string,
+  input: unknown,
+  env: Record<string, string> = {},
+  args: string[] = [],
+) {
+  const r = await execa('node', [hook(name), ...args], {
     input: typeof input === 'string' ? input : JSON.stringify(input),
     reject: false,
     env,
   });
   const decision = r.stdout
-    ? (JSON.parse(r.stdout) as { hookSpecificOutput: { permissionDecision: string } })
-        .hookSpecificOutput.permissionDecision
-    : 'none';
-  return { exitCode: r.exitCode, decision, stdout: r.stdout };
+    ? (
+        JSON.parse(r.stdout) as {
+          hookSpecificOutput: { permissionDecision: string; permissionDecisionReason?: string };
+        }
+      ).hookSpecificOutput
+    : undefined;
+  return {
+    exitCode: r.exitCode,
+    decision: decision?.permissionDecision ?? 'none',
+    reason: decision?.permissionDecisionReason ?? '',
+    stdout: r.stdout,
+  };
 }
 
 describe('stackjoist-bash-guard', () => {
@@ -75,6 +88,52 @@ describe('stackjoist-file-guard', () => {
     const r = await run('stackjoist-file-guard.mjs', { tool_input: toolInput });
     expect(r.exitCode).toBe(0);
     expect(r.decision).toBe(expected);
+  });
+});
+
+// Codex (ADR-023): no "ask" for PreToolUse, so ask becomes deny with a reason; apply_patch
+// sends the patch text in tool_input.command.
+describe('Codex mode (--agent codex)', () => {
+  const codex = (name: string, input: unknown) => run(name, input, {}, ['--agent', 'codex']);
+  const patch = (header: string, lines: string[]) =>
+    ['*** Begin Patch', header, ...lines, '*** End Patch'].join('\n');
+
+  it('turns ask into deny and tells the agent to hand the command to the user', async () => {
+    const r = await codex('stackjoist-bash-guard.mjs', {
+      tool_name: 'Bash',
+      tool_input: { command: 'git push origin main' },
+    });
+    expect(r.decision).toBe('deny');
+    expect(r.reason).toMatch(/Codex hooks cannot ask: tell the user the exact command/);
+    expect(
+      (await codex('stackjoist-bash-guard.mjs', { tool_input: { command: 'pnpm test' } })).decision,
+    ).toBe('none');
+  });
+
+  it.each([
+    [patch('*** Add File: .env', ['+A=1']), 'deny'],
+    [patch('*** Update File: src/a.ts', ['@@', '+const k = "AKIAABCDEFGHIJKLMNOP";']), 'deny'],
+    [patch('*** Update File: src/a.ts', ['*** Move to: .env.local', '+x']), 'deny'],
+    [patch('*** Delete File: .env', []), 'deny'],
+    [patch('*** Add File: .env.example', ['+A=']), 'none'],
+    [patch('*** Update File: src/a.ts', ['@@', '-old', '+new']), 'none'],
+  ])('apply_patch %#: %s -> %s', async (command, expected) => {
+    const r = await codex('stackjoist-file-guard.mjs', {
+      tool_name: 'apply_patch',
+      tool_input: { command },
+    });
+    expect(r.exitCode).toBe(0);
+    expect(r.decision).toBe(expected);
+  });
+
+  it('only checks added lines, not removed ones', async () => {
+    const r = await codex('stackjoist-file-guard.mjs', {
+      tool_name: 'apply_patch',
+      tool_input: {
+        command: patch('*** Update File: src/a.ts', ['@@', '-const k = "AKIAABCDEFGHIJKLMNOP";']),
+      },
+    });
+    expect(r.decision).toBe('none');
   });
 });
 

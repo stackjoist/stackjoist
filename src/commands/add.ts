@@ -75,6 +75,15 @@ async function resolveTargets(
   return pick(spec.default);
 }
 
+/** The add-on's limitations or next steps, plus those of the chosen targets. */
+function notes(
+  addon: Addon,
+  targets: readonly string[],
+  kind: 'limitations' | 'nextSteps',
+): string[] {
+  return [...addon[kind], ...targets.flatMap((t) => addon.targetNotes?.[t]?.[kind] ?? [])];
+}
+
 async function pnpmVersion(ctx: CommandContext, root: string): Promise<string | undefined> {
   const result = await ctx.runner.run('pnpm', ['--version'], { cwd: root, timeoutMs: 30_000 });
   return result.failed ? undefined : result.stdout.trim();
@@ -130,7 +139,7 @@ export async function runAdd(
       ...(reason ? { reason } : {}),
       ...(write && write.path !== p ? { writesTo: write.path } : {}),
     })),
-    limitations: addon.limitations,
+    limitations: notes(addon, targets, 'limitations'),
   };
 
   if (unmergeable.length > 0) {
@@ -185,9 +194,9 @@ export async function runAdd(
       'Checks:',
       ...checks.map((c) => `  ${c.status.padEnd(7)} ${c.name}${c.detail ? ` (${c.detail})` : ''}`),
       'Limitations:',
-      ...addon.limitations.map((l) => `  - ${l}`),
+      ...notes(addon, targets, 'limitations').map((l) => `  - ${l}`),
       'Next steps:',
-      ...addon.nextSteps.map((s) => `  ${s}`),
+      ...notes(addon, targets, 'nextSteps').map((s) => `  ${s}`),
     ].join('\n'),
   );
   const failed = checks.some((c) => c.status === 'FAIL');

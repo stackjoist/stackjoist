@@ -74,4 +74,8 @@ export interface Addon {
   verify(root: string, targets: readonly string[]): Promise<AddonCheck[]>;
   limitations: readonly string[];
   nextSteps: readonly string[];
+  /** Extra limitations and next steps shown only when that target was chosen. */
+  targetNotes?: Readonly<
+    Record<string, { limitations?: readonly string[]; nextSteps?: readonly string[] }>
+  >;
 }

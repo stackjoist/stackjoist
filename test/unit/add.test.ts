@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { POLICY_BLOCK } from '../../src/addons/ai-workflows/addon.js';
@@ -76,6 +76,68 @@ describe('runAdd', () => {
     expect(again.output.results[0]).toMatchObject({ upToDate: true });
   });
 
+  it('installs for Codex: shared skills, TOML agents and hooks; checks pass (ADR-023)', async () => {
+    const root = await project({
+      '.codex/hooks.json': JSON.stringify({
+        hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo mine' }] }] },
+      }),
+    });
+    const codexOpts = { ...opts, targets: ['codex'] };
+    const ctx = makeContext({ cwd: root });
+    await runAdd(codexOpts, ctx, addons);
+    const result = ctx.output.results[0] as {
+      ok: boolean;
+      checks: Array<{ name: string; status: string }>;
+    };
+    expect(result.ok).toBe(true);
+    expect(result.checks.filter((c) => c.status === 'FAIL')).toEqual([]);
+    // Codex only: no Claude Code files, the policy still goes to AGENTS.md.
+    expect(await readdir(root)).not.toContain('.claude');
+    expect(await readdir(root)).not.toContain('CLAUDE.md');
+    expect(await readdir(root)).toContain('AGENTS.md');
+    expect(await readdir(path.join(root, '.agents', 'skills'))).toHaveLength(11);
+    const orchestrate = await readFile(
+      path.join(root, '.agents/skills/orchestrate/SKILL.md'),
+      'utf8',
+    );
+    expect(orchestrate).not.toContain('$ARGUMENTS');
+    expect(
+      await readFile(path.join(root, '.agents/skills/orchestrate/agents/openai.yaml'), 'utf8'),
+    ).toContain('allow_implicit_invocation: false');
+    expect((await readdir(path.join(root, '.codex', 'agents'))).sort()).toEqual([
+      'code-reviewer.toml',
+      'implementer.toml',
+      'planner.toml',
+      'security-reviewer.toml',
+      'test-engineer.toml',
+      'ui-reviewer.toml',
+    ]);
+    expect((await readdir(path.join(root, '.codex', 'hooks'))).sort()).toEqual([
+      'stackjoist-bash-guard.mjs',
+      'stackjoist-file-guard.mjs',
+      'stackjoist-session-start.mjs',
+    ]);
+    const hooks = JSON.parse(await readFile(path.join(root, '.codex/hooks.json'), 'utf8')) as {
+      hooks: Record<string, unknown[]>;
+    };
+    expect(hooks.hooks['Stop']).toHaveLength(1);
+    expect(hooks.hooks['PreToolUse']).toHaveLength(2);
+
+    const again = makeContext({ cwd: root });
+    await runAdd(codexOpts, again, addons);
+    expect(again.output.results[0]).toMatchObject({ upToDate: true });
+
+    // The checks notice a removed agent and hooks.json without StackJoist's hooks.
+    const addon = addons.find((a) => a.id === 'ai-workflows');
+    await rm(path.join(root, '.codex/agents/planner.toml'));
+    await writeFile(path.join(root, '.codex/hooks.json'), '{"hooks":{}}');
+    const failed = (await addon?.verify(root, ['codex']))?.filter((c) => c.status === 'FAIL');
+    expect(failed?.map((c) => c.detail)).toEqual([
+      '.codex/agents/planner.toml is missing',
+      expect.stringContaining('no StackJoist PreToolUse hook'),
+    ]);
+  });
+
   it('keeps an existing CLAUDE.md and only adds the import line', async () => {
     const root = await project({ 'CLAUDE.md': '# Team notes\n' });
     await runAdd(opts, makeContext({ cwd: root }), addons);
@@ -97,7 +159,7 @@ describe('runAdd', () => {
 
   it('after interactive confirmation writes conflicting versions as sidecars', async () => {
     const root = await project({ '.claude/agents/planner.md': '# Our own planner\n' });
-    const ctx = makeContext({ cwd: root, prompter: scriptedPrompter([true]) });
+    const ctx = makeContext({ cwd: root, prompter: scriptedPrompter([['claude-code'], true]) });
     await runAdd({ ...opts, yes: false }, ctx, addons).catch(() => undefined);
     expect(await readFile(path.join(root, '.claude/agents/planner.md'), 'utf8')).toBe(
       '# Our own planner\n',
@@ -161,7 +223,7 @@ describe('runAdd', () => {
 
   it('does nothing when the user declines', async () => {
     const root = await project();
-    const ctx = makeContext({ cwd: root, prompter: scriptedPrompter([false]) });
+    const ctx = makeContext({ cwd: root, prompter: scriptedPrompter([['claude-code'], false]) });
     await runAdd({ ...opts, yes: false }, ctx, addons);
     expect(await readdir(root)).toEqual(['package.json']);
   });

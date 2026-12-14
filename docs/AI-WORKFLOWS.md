@@ -8,7 +8,7 @@ npx create-stackjoist add ai-workflows             # apply (asks first)
 npx create-stackjoist add ai-workflows --agents claude-code --yes
 ```
 
-`--agents` picks the coding agents (comma-separated). Without it, a re-run uses the agents recorded in `.stackjoist/state.json`; a first run asks when there is more than one choice, and `--yes` installs for `claude-code`. Today the only agent is `claude-code`; Codex and Antigravity follow in P8. Choosing fewer agents later does not remove files installed for the others.
+`--agents` picks the coding agents (comma-separated). Without it, a re-run uses the agents recorded in `.stackjoist/state.json`; a first run asks when there is more than one choice, and `--yes` installs for `claude-code`. The agents are `claude-code` and `codex` (OpenAI Codex); Antigravity follows in P8 (ADR-023). Choosing fewer agents later does not remove files installed for the others.
 
 ## Platform facts this relies on
 
@@ -91,6 +91,32 @@ All hooks fail open on malformed input (they never block work by crashing); the 
 | Hook scripts with real stdin JSON                                                                                                                                    | yes       | `test/unit/hooks.test.ts`                              |
 | Install from the packed tarball                                                                                                                                      | yes       | `scripts/pack-smoke.mjs`                               |
 | Skills and agents behave well inside Claude Code                                                                                                                     | **no**    | manual checklist below                                 |
+
+## OpenAI Codex (`--agents codex`)
+
+From the Codex docs ([skills](https://learn.chatgpt.com/docs/build-skills), [custom agents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [hooks](https://learn.chatgpt.com/docs/hooks)), checked 2026-12-14: skills in `.agents/skills/<name>/SKILL.md` with `name` and `description`, optional `agents/openai.yaml`; custom agents as TOML in `.codex/agents/` (`name`, `description`, `developer_instructions`; no tool list); hooks in `.codex/hooks.json`, only in trusted projects and only after you approve each one in `/hooks`; a PreToolUse hook blocks with `deny` or exit 2, and `ask` is not supported. AGENTS.md is read as usual (ADR-022 keeps it under Codex's 32 KiB limit).
+
+| Path                                                           | Kind     | Notes                                                                                                                                                        |
+| -------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AGENTS.md`, `docs/ai/policy-reference.md`                     | as above | Shared by every agent                                                                                                                                        |
+| `.agents/skills/*/SKILL.md` (+ `references/`)                  | managed  | The 11 skills, shared with Antigravity: frontmatter `name` and `description` only; `$ARGUMENTS` becomes "the task the user gave with this skill"             |
+| `.agents/skills/{orchestrate,release-prep}/agents/openai.yaml` | managed  | `allow_implicit_invocation: false`: Codex runs these only when you call them (`$orchestrate`, `$release-prep`)                                               |
+| `.codex/agents/*.toml`                                         | managed  | The 6 agents; instructions unchanged, `tools` and `model` dropped, so the reviewers are read-only **by instruction only**                                    |
+| `.codex/hooks/stackjoist-*.mjs`                                | managed  | The same 3 hook scripts                                                                                                                                      |
+| `.codex/hooks.json`                                            | merged   | PreToolUse `^Bash$` and `^(apply_patch\|Edit\|Write)$`, SessionStart; your own hooks and keys are kept; commands start at `$(git rev-parse --show-toplevel)` |
+
+In Codex mode (`--agent codex`) the guards block instead of asking: the reason tells Codex to show you the exact command so you run it yourself. The file guard reads the paths (`*** Add File`, `*** Update File`, `*** Delete File`, `*** Move to`) and the added lines of an `apply_patch`. The hook commands work in bash and PowerShell, not in cmd.exe; the Codex docs do not say which shell runs them on Windows.
+
+## Manual checklist (Codex)
+
+In a scratch git project after `add ai-workflows --agents codex`:
+
+1. Trust the project, open `/hooks` and approve the three StackJoist hooks.
+2. Codex lists the 11 skills; `$orchestrate` and `$release-prep` do not start on their own.
+3. Asking Codex to use the `planner` agent works, and the reviewers do not edit files.
+4. Asking Codex to run `git push` is blocked with the StackJoist reason.
+5. Asking Codex to create `.env` is blocked; `.env.example` works.
+6. A new session shows the PROGRESS "Next" text if `docs/PROGRESS.md` exists.
 
 ## Manual checklist (Claude Code)
 

@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 // Installed by StackJoist (managed file). Claude Code PreToolUse hook for file edits.
+// With `--agent codex` it runs as an OpenAI Codex hook: Codex cannot "ask" from a PreToolUse
+// hook (it would run the tool anyway), so every "ask" becomes "deny" with the same reason.
+// Codex sends edits as an apply_patch text in tool_input.command; its file headers and added
+// lines are checked the same way.
 // - Blocks writes to real environment files (.env, .env.local, ...); templates such as
 //   .env.example stay editable.
 // - Asks before writing content that looks like a credential.
@@ -17,6 +21,8 @@ const SECRET_PATTERNS = [
   [/\bAIza[0-9A-Za-z_-]{35}\b/, 'a Google API key'],
 ];
 
+const CODEX = process.argv.slice(2).join(' ') === '--agent codex';
+
 async function readStdin() {
   let data = '';
   for await (const chunk of process.stdin) data += chunk;
@@ -24,13 +30,28 @@ async function readStdin() {
 }
 
 function decision(permissionDecision, reason) {
+  const codexAsk = CODEX && permissionDecision === 'ask';
   return JSON.stringify({
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
-      permissionDecision,
-      permissionDecisionReason: `StackJoist guard: ${reason}`,
+      permissionDecision: codexAsk ? 'deny' : permissionDecision,
+      permissionDecisionReason: codexAsk
+        ? `StackJoist guard: ${reason} Blocked because Codex hooks cannot ask: tell the user and let them make this change.`
+        : `StackJoist guard: ${reason}`,
     },
   });
+}
+
+/** Files and added lines of a Codex apply_patch text ("*** Update File: path", "+line"). */
+function parsePatch(patch) {
+  const paths = [];
+  const added = [];
+  for (const line of patch.split(/\r?\n/)) {
+    const header = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/.exec(line);
+    if (header) paths.push(header[1].trim());
+    else if (line.startsWith('+')) added.push(line.slice(1));
+  }
+  return { paths, content: added.join('\n') };
 }
 
 function writtenContent(toolInput) {
@@ -51,8 +72,13 @@ async function main() {
   const toolInput = input?.tool_input;
   if (typeof toolInput !== 'object' || toolInput === null) return;
 
-  const filePath = toolInput.file_path ?? toolInput.notebook_path;
-  if (typeof filePath === 'string') {
+  const patch =
+    typeof toolInput.command === 'string' && toolInput.command.includes('*** Begin Patch')
+      ? parsePatch(toolInput.command)
+      : undefined;
+  const filePaths = patch ? patch.paths : [toolInput.file_path ?? toolInput.notebook_path];
+  for (const filePath of filePaths) {
+    if (typeof filePath !== 'string') continue;
     const base = filePath.split(/[\\/]/).pop() ?? '';
     if (ENV_FILE.test(base) && !ENV_TEMPLATE.test(base)) {
       process.stdout.write(
@@ -65,7 +91,7 @@ async function main() {
     }
   }
 
-  const content = writtenContent(toolInput);
+  const content = patch ? patch.content : writtenContent(toolInput);
   for (const [pattern, label] of SECRET_PATTERNS) {
     if (pattern.test(content)) {
       process.stdout.write(
