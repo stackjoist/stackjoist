@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**P7 — CI, docs, release readiness: done** (2026-12-14). `ci.yml`, `recipes.yml` (12/12 jobs) and `canary.yml` are green on GitHub. `release.yml` has not run: its first run is the v0.1.0 release (owner action). Nothing has been published.
+**P7 — CI, docs, release readiness: done** (2026-12-14). `ci.yml`, `recipes.yml` (12/12 jobs) and `canary.yml` are green on GitHub. **v0.1.0 is published on npm** (by hand, see Next); `release.yml` has not run yet and takes over from the next release.
 
 ## Last completed
 
@@ -51,4 +51,6 @@
 
 ## Next
 
-Release setup (2026-12-14): the GitHub `release` environment is configured (required reviewer: owner; `main` only; checked through the GitHub API). npm: the package must exist before a trusted publisher can be added, so `0.1.0` is published by hand with 2FA, then the trusted publisher is added with "npm publish" allowed (docs/RELEASING.md). Owner: bump to `0.1.0` in package.json and CHANGELOG, publish, create the GitHub Release.
+**v0.1.0 released (2026-12-14).** `create-stackjoist@0.1.0` was published by hand from `7ca5e09` (owner's machine, 2FA security key; no provenance, as expected without trusted publishing). Checked: npm `latest` is `0.1.0`, its `gitHead` is `7ca5e09` and its shasum equals the local `npm pack --dry-run`; `npm create stackjoist@latest -- --version` prints `0.1.0`, and a generated `express-mongoose` project passes its 29 tests. GitHub pre-release `v0.1.0` created on `7ca5e09` with the CHANGELOG notes. npm also lists a `0.0.0-stage` version that npm created itself ("Temporary package placeholder for staged publishing").
+
+Next: add the npm trusted publisher shortly before the next release (it expires if unused for 2 days; tick "npm publish"), then release through `release.yml`. Engineering: P8.
