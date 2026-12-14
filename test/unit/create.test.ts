@@ -219,6 +219,7 @@ describe('runCreate', () => {
     const cancelling: Prompter = {
       text: () => Promise.reject(new CancelledError()),
       select: () => Promise.reject(new CancelledError()),
+      multiselect: () => Promise.reject(new CancelledError()),
       confirm: () => Promise.reject(new CancelledError()),
     };
     const { name: _n, ...noName } = defaults;

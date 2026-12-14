@@ -42,6 +42,8 @@ export interface PlannedChange {
 
 export interface AddonPlan {
   addon: Addon;
+  /** Recorded in the state file; empty for add-ons without targets. */
+  targets: readonly string[];
   state: ProjectState;
   changes: PlannedChange[];
 }
@@ -181,17 +183,20 @@ export async function planAddon(
   root: string,
   addon: Addon,
   fileChanges: readonly FileChange[],
+  targets: readonly string[] = [],
 ): Promise<AddonPlan> {
   const state = await readState(root);
   const changes: PlannedChange[] = [];
   for (const change of fileChanges) changes.push(await planOne(root, state, change));
-  return { addon, state, changes };
+  return { addon, targets, state, changes };
 }
 
 export function hasWork(plan: AddonPlan): boolean {
   const recorded = plan.state.addons[plan.addon.id];
   return (
-    plan.changes.some((c) => c.action !== 'unchanged') || recorded?.version !== plan.addon.version
+    plan.changes.some((c) => c.action !== 'unchanged') ||
+    recorded?.version !== plan.addon.version ||
+    [...(recorded.targets ?? [])].sort().join() !== [...plan.targets].sort().join()
   );
 }
 
@@ -241,6 +246,7 @@ export async function applyAddon(
     version: plan.addon.version,
     installedAt: previous?.installedAt ?? now.toISOString(),
     updatedAt: now.toISOString(),
+    ...(plan.targets.length ? { targets: [...plan.targets] } : {}),
   };
   // Backups are local recovery data, not project history.
   if ((await readFileInside(root, `${STATE_DIR}/.gitignore`)) === undefined) {

@@ -10,6 +10,7 @@ function ctx(
   pnpmVersion?: string,
 ): AddonContext {
   return {
+    targets: [],
     project: {
       root: '/p',
       manifest: manifest ?? undefined,

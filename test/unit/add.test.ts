@@ -5,6 +5,7 @@ import { POLICY_BLOCK } from '../../src/addons/ai-workflows/addon.js';
 import { joinPolicy, REFERENCE_PATH } from '../../src/addons/ai-workflows/policy.js';
 import { findBlock } from '../../src/addons/blocks.js';
 import { addons } from '../../src/addons/registry.js';
+import type { Addon } from '../../src/addons/types.js';
 import { ASSETS_ROOT } from '../../src/core/assets.js';
 import { runAdd } from '../../src/commands/add.js';
 import { PreconditionError, UsageError } from '../../src/core/errors.js';
@@ -185,5 +186,104 @@ describe('runAdd', () => {
     await expect(
       runAdd({ ...opts, id: 'ci-github' }, makeContext({ cwd: await project() }), addons),
     ).rejects.toThrow(/no lockfile/);
+  });
+});
+
+describe('runAdd targets (T8.2)', () => {
+  // A minimal add-on with two targets, one file per target.
+  const twoTargets: Addon = {
+    id: 'multi',
+    title: 'Multi',
+    description: 'test add-on',
+    version: '1.0.0',
+    targets: {
+      option: 'agents',
+      choices: [
+        { id: 'one', label: 'One' },
+        { id: 'two', label: 'Two' },
+      ],
+      default: ['one'],
+    },
+    incompatibility: () => undefined,
+    changes: (ctx) =>
+      Promise.resolve(
+        ctx.targets.map((t) => ({ kind: 'managed' as const, path: `${t}.txt`, content: t })),
+      ),
+    verify: (_root, targets) =>
+      Promise.resolve([{ name: `targets ${targets.join('+')}`, status: 'PASS' as const }]),
+    limitations: [],
+    nextSteps: [],
+  };
+  const multiOpts = { id: 'multi', dryRun: false, yes: true };
+  const files = async (root: string) => (await readdir(root)).filter((f) => f.endsWith('.txt'));
+  const recorded = async (root: string) =>
+    (
+      JSON.parse(await readFile(path.join(root, '.stackjoist/state.json'), 'utf8')) as {
+        addons: Record<string, { targets?: string[] }>;
+      }
+    ).addons.multi?.targets;
+
+  it('uses the default with --yes and records it', async () => {
+    const root = await project();
+    await runAdd(multiOpts, makeContext({ cwd: root }), [twoTargets]);
+    expect(await files(root)).toEqual(['one.txt']);
+    expect(await recorded(root)).toEqual(['one']);
+  });
+
+  it('installs the targets asked for, in the add-on order, and re-runs with them', async () => {
+    const root = await project();
+    await runAdd({ ...multiOpts, targets: ['two', 'one'] }, makeContext({ cwd: root }), [
+      twoTargets,
+    ]);
+    expect(await files(root)).toEqual(['one.txt', 'two.txt']);
+    expect(await recorded(root)).toEqual(['one', 'two']);
+    const again = makeContext({ cwd: root });
+    await runAdd(multiOpts, again, [twoTargets]);
+    expect(again.output.results[0]).toMatchObject({ upToDate: true, targets: ['one', 'two'] });
+  });
+
+  it('asks interactively, starting from the default', async () => {
+    const root = await project();
+    const ctx = makeContext({ cwd: root, prompter: scriptedPrompter([['two'], true]) });
+    await runAdd({ ...multiOpts, yes: false }, ctx, [twoTargets]);
+    expect(await files(root)).toEqual(['two.txt']);
+  });
+
+  it('adding a target later is new work, not "up to date"', async () => {
+    const root = await project();
+    await runAdd(multiOpts, makeContext({ cwd: root }), [twoTargets]);
+    await runAdd({ ...multiOpts, targets: ['one', 'two'] }, makeContext({ cwd: root }), [
+      twoTargets,
+    ]);
+    expect(await files(root)).toEqual(['one.txt', 'two.txt']);
+    expect(await recorded(root)).toEqual(['one', 'two']);
+  });
+
+  it('rejects unknown or empty targets, and targets for add-ons without any', async () => {
+    const root = await project({ 'pnpm-lock.yaml': '' });
+    const error = await runAdd(
+      { ...multiOpts, targets: ['one', 'three'] },
+      makeContext({ cwd: root }),
+      [twoTargets],
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UsageError);
+    expect((error as UsageError).message).toBe('Unknown agents: three.');
+    expect((error as UsageError).hint).toContain('one, two');
+    await expect(
+      runAdd({ ...multiOpts, targets: [] }, makeContext({ cwd: root }), [twoTargets]),
+    ).rejects.toThrow(/--agents needs at least one value/);
+    await expect(
+      runAdd({ ...opts, id: 'ci-github', targets: ['one'] }, makeContext({ cwd: root }), addons),
+    ).rejects.toThrow(/has no targets/);
+    expect(await files(root)).toEqual([]);
+  });
+
+  it('ai-workflows records claude-code and accepts --agents claude-code', async () => {
+    const root = await project();
+    await runAdd({ ...opts, targets: ['claude-code'] }, makeContext({ cwd: root }), addons);
+    const state = JSON.parse(await readFile(path.join(root, '.stackjoist/state.json'), 'utf8')) as {
+      addons: Record<string, { targets?: string[] }>;
+    };
+    expect(state.addons['ai-workflows']?.targets).toEqual(['claude-code']);
   });
 });

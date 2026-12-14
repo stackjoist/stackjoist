@@ -11,6 +11,8 @@ import { validateAgent, validatePolicy, validateSkill } from './validate.js';
 const AI_ROOT = path.join(ASSETS_ROOT, 'ai');
 /** Marker id of the policy block in AGENTS.md. */
 export const POLICY_BLOCK = 'policy';
+/** Coding agents the workflow can be installed for (T8.2); Codex and Antigravity follow in P8. */
+export const AGENT_TARGETS = [{ id: 'claude-code', label: 'Claude Code' }] as const;
 const READ_ONLY_AGENTS = new Set(['planner', 'code-reviewer', 'security-reviewer', 'ui-reviewer']);
 
 interface WorkflowManifest {
@@ -37,7 +39,10 @@ async function claudeCodeFiles(): Promise<Array<{ asset: string; target: string 
   return mapped;
 }
 
-export async function verifyInstalled(root: string): Promise<AddonCheck[]> {
+export async function verifyInstalled(
+  root: string,
+  targets: readonly string[] = ['claude-code'],
+): Promise<AddonCheck[]> {
   const checks: AddonCheck[] = [];
   const agentsMd = await readFileInside(root, 'AGENTS.md');
   const block = agentsMd === undefined ? undefined : findBlock(agentsMd, POLICY_BLOCK);
@@ -60,6 +65,17 @@ export async function verifyInstalled(root: string): Promise<AddonCheck[]> {
     ...(policyProblems.length ? { detail: policyProblems.join('; ') } : {}),
   });
 
+  if (targets.includes('claude-code')) checks.push(...(await verifyClaudeCode(root)));
+  checks.push({
+    name: 'skills trigger and behave well in the chosen agents',
+    status: 'NOT RUN',
+    detail: 'qualitative; see the manual checklist in the StackJoist docs',
+  });
+  return checks;
+}
+
+async function verifyClaudeCode(root: string): Promise<AddonCheck[]> {
+  const checks: AddonCheck[] = [];
   const claudeMd = await readFileInside(root, 'CLAUDE.md');
   const imports = claudeMd?.split(/\r?\n/).some((l) => l.trim() === '@AGENTS.md') ?? false;
   checks.push({ name: 'CLAUDE.md imports AGENTS.md', status: imports ? 'PASS' : 'FAIL' });
@@ -98,12 +114,29 @@ export async function verifyInstalled(root: string): Promise<AddonCheck[]> {
     settingsOk = false;
   }
   checks.push({ name: '.claude/settings.json hooks', status: settingsOk ? 'PASS' : 'FAIL' });
-  checks.push({
-    name: 'skills trigger and behave well in Claude Code',
-    status: 'NOT RUN',
-    detail: 'qualitative; see the manual checklist in the StackJoist docs',
-  });
   return checks;
+}
+
+async function claudeCodeChanges(): Promise<FileChange[]> {
+  const changes: FileChange[] = [];
+  for (const { asset, target } of await claudeCodeFiles()) {
+    changes.push({ kind: 'managed', path: target, content: await readAsset(asset) });
+  }
+  changes.push(
+    {
+      kind: 'merge',
+      path: 'CLAUDE.md',
+      description: 'add "@AGENTS.md" import line',
+      edit: mergeClaudeMd,
+    },
+    {
+      kind: 'merge',
+      path: '.claude/settings.json',
+      description: 'add StackJoist hooks and "ask" permission rules',
+      edit: mergeSettings,
+    },
+  );
+  return changes;
 }
 
 export const aiWorkflows: Addon = {
@@ -111,8 +144,13 @@ export const aiWorkflows: Addon = {
   title: 'AI workflow for Claude Code',
   description: 'AGENTS.md policy, 11 skills, 6 subagents and 3 safety hooks for Claude Code',
   version: '0.1.0',
+  targets: {
+    option: 'agents',
+    choices: AGENT_TARGETS,
+    default: ['claude-code'],
+  },
   incompatibility: () => undefined,
-  async changes() {
+  async changes(ctx) {
     // The policy lives in its own block, so AGENTS.md can also hold other tools' text (ADR-021),
     // and part of it moves to a reference file so agents load all of it (ADR-022).
     const policy = splitPolicy(await readAsset('AGENTS.md'));
@@ -120,23 +158,7 @@ export const aiWorkflows: Addon = {
       { kind: 'block', path: 'AGENTS.md', id: POLICY_BLOCK, content: policy.core },
       { kind: 'managed', path: REFERENCE_PATH, content: policy.reference },
     ];
-    for (const { asset, target } of await claudeCodeFiles()) {
-      changes.push({ kind: 'managed', path: target, content: await readAsset(asset) });
-    }
-    changes.push(
-      {
-        kind: 'merge',
-        path: 'CLAUDE.md',
-        description: 'add "@AGENTS.md" import line',
-        edit: mergeClaudeMd,
-      },
-      {
-        kind: 'merge',
-        path: '.claude/settings.json',
-        description: 'add StackJoist hooks and "ask" permission rules',
-        edit: mergeSettings,
-      },
-    );
+    if (ctx.targets.includes('claude-code')) changes.push(...(await claudeCodeChanges()));
     return changes;
   },
   verify: verifyInstalled,

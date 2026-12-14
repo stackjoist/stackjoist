@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `stackjoist add ai-workflows --agents <list>`: choose the coding agents to install for; the choice is recorded in `.stackjoist/state.json` and reused on re-runs. Only `claude-code` exists so far.
+
 ### Changed
 
 - `add ai-workflows`: the policy in `AGENTS.md` is now a shorter core (about 15 KB), and policy sections 3, 4, 7, 8, 9 and 11 move verbatim to `docs/ai/policy-reference.md`, so Codex (32 KiB limit) and Antigravity (24,000 bytes per file) load all of it. Re-running the add-on updates existing installs.

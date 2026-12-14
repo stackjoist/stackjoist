@@ -3,6 +3,7 @@ import { applyAddon, hasWork, planAddon, type PlannedChange } from '../addons/en
 import type { Addon, AddonCheck, AddonContext } from '../addons/types.js';
 import { PreconditionError, UsageError } from '../core/errors.js';
 import { inspectProject } from '../core/project.js';
+import { readState } from '../core/state.js';
 import type { CommandContext } from './context.js';
 
 export interface AddOptions {
@@ -10,6 +11,8 @@ export interface AddOptions {
   dir?: string;
   dryRun: boolean;
   yes: boolean;
+  /** For add-ons with targets (ai-workflows: coding agents). */
+  targets?: readonly string[];
 }
 
 const LABELS: Record<PlannedChange['action'], string> = {
@@ -27,6 +30,49 @@ function describeChange(change: PlannedChange): string {
     change.write && change.write.path !== change.path ? ` -> ${change.write.path}` : '';
   const reason = change.reason ? ` (${change.reason})` : '';
   return `  ${LABELS[change.action].padEnd(9)} ${change.path}${target}${reason}`;
+}
+
+/**
+ * Targets for this run: the ones asked for, else the ones recorded at the last install,
+ * else asked interactively, else the add-on's default (so --yes keeps earlier behaviour).
+ */
+async function resolveTargets(
+  addon: Addon,
+  options: AddOptions,
+  ctx: CommandContext,
+  root: string,
+): Promise<string[]> {
+  const spec = addon.targets;
+  if (!spec) {
+    if (options.targets?.length) {
+      throw new UsageError(`"${addon.id}" has no targets to choose.`);
+    }
+    return [];
+  }
+  const known = spec.choices.map((c) => c.id);
+  const pick = (ids: readonly string[]) => known.filter((id) => ids.includes(id));
+  if (options.targets !== undefined) {
+    const unknown = options.targets.filter((t) => !known.includes(t));
+    if (unknown.length || options.targets.length === 0) {
+      throw new UsageError(
+        unknown.length
+          ? `Unknown ${spec.option}: ${unknown.join(', ')}.`
+          : `--${spec.option} needs at least one value.`,
+        `Choose from: ${known.join(', ')} (comma-separated).`,
+      );
+    }
+    return pick(options.targets);
+  }
+  const recorded = pick((await readState(root)).addons[addon.id]?.targets ?? []);
+  if (recorded.length) return recorded;
+  if (!options.yes && ctx.prompter && known.length > 1) {
+    return ctx.prompter.multiselect({
+      message: `Install "${addon.id}" for which ${spec.option}?`,
+      choices: spec.choices.map((c) => ({ value: c.id, label: c.label })),
+      initial: spec.default,
+    });
+  }
+  return pick(spec.default);
 }
 
 async function pnpmVersion(ctx: CommandContext, root: string): Promise<string | undefined> {
@@ -50,8 +96,10 @@ export async function runAdd(
 
   const root = path.resolve(ctx.cwd, options.dir ?? '.');
   const project = await inspectProject(root);
+  const targets = await resolveTargets(addon, options, ctx, root);
   const addonCtx: AddonContext = {
     project,
+    targets,
     pnpmVersion: project.packageManagers.includes('pnpm')
       ? await pnpmVersion(ctx, root)
       : undefined,
@@ -61,11 +109,12 @@ export async function runAdd(
     throw new PreconditionError(`Cannot add "${addon.id}" here: ${incompatible}.`);
   }
 
-  const plan = await planAddon(root, addon, await addon.changes(addonCtx));
+  const plan = await planAddon(root, addon, await addon.changes(addonCtx), targets);
   const conflicts = plan.changes.filter((c) => c.action === 'conflict');
   const unmergeable = conflicts.filter((c) => !c.write);
   const preview = [
-    `${addon.title} (${addon.id} ${addon.version}) in ${root}`,
+    `${addon.title} (${addon.id} ${addon.version}) in ${root}` +
+      (targets.length ? ` for ${targets.join(', ')}` : ''),
     ...plan.changes.map(describeChange),
   ];
   output.info(preview.join('\n'));
@@ -74,6 +123,7 @@ export async function runAdd(
     addon: addon.id,
     version: addon.version,
     root,
+    ...(targets.length ? { targets } : {}),
     changes: plan.changes.map(({ path: p, action, reason, write }) => ({
       path: p,
       action,
@@ -127,7 +177,7 @@ export async function runAdd(
   }
 
   const applied = await applyAddon(root, plan);
-  const checks: AddonCheck[] = await addon.verify(root);
+  const checks: AddonCheck[] = await addon.verify(root, targets);
   output.success(
     [
       `Applied "${addon.id}". Files written: ${applied.written.length}.`,

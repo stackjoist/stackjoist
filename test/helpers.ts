@@ -94,7 +94,7 @@ export function makeContext(
 }
 
 /** Answers prompts from a queue, in order. */
-export function scriptedPrompter(answers: Array<string | boolean>): Prompter {
+export function scriptedPrompter(answers: Array<string | boolean | string[]>): Prompter {
   const next = () => {
     if (answers.length === 0) throw new Error('No scripted answer left');
     return answers.shift();
@@ -102,6 +102,7 @@ export function scriptedPrompter(answers: Array<string | boolean>): Prompter {
   return {
     text: () => Promise.resolve(String(next())),
     select: <T extends string>() => Promise.resolve(next() as T),
+    multiselect: <T extends string>() => Promise.resolve(next() as T[]),
     confirm: () => Promise.resolve(Boolean(next())),
   };
 }

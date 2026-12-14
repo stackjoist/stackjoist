@@ -115,6 +115,10 @@ program
   .option('--dir <path>', 'project directory (default: current directory)')
   .option('--dry-run', 'show what would change without writing anything')
   .option('-y, --yes', 'apply without asking; refuses if files conflict')
+  .option(
+    '--agents <list>',
+    'ai-workflows: coding agents to install for, comma-separated (default: claude-code, or the ones installed before)',
+  )
   .option('--json', 'machine-readable output')
   .option('--debug', 'show stack traces')
   .addHelpText(
@@ -122,23 +126,34 @@ program
     `
 Examples:
   npx create-stackjoist add ai-workflows --dry-run
+  npx create-stackjoist add ai-workflows --agents claude-code
   npx create-stackjoist add ai-workflows
   npx create-stackjoist add ci-github --yes
 
 Existing files are never overwritten. Replaced files are backed up in .stackjoist/backups/.`,
   )
-  .action(async (id: string, opts: CommonFlags & { dir?: string; dryRun?: boolean }) => {
-    await runAdd(
-      {
-        id,
-        ...(opts.dir === undefined ? {} : { dir: opts.dir }),
-        dryRun: opts.dryRun === true,
-        yes: opts.yes === true,
-      },
-      context(opts),
-      addons,
-    );
-  });
+  .action(
+    async (id: string, opts: CommonFlags & { dir?: string; dryRun?: boolean; agents?: string }) => {
+      await runAdd(
+        {
+          id,
+          ...(opts.dir === undefined ? {} : { dir: opts.dir }),
+          ...(opts.agents === undefined
+            ? {}
+            : {
+                targets: opts.agents
+                  .split(',')
+                  .map((a) => a.trim())
+                  .filter(Boolean),
+              }),
+          dryRun: opts.dryRun === true,
+          yes: opts.yes === true,
+        },
+        context(opts),
+        addons,
+      );
+    },
+  );
 
 program
   .command('doctor')

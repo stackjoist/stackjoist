@@ -1,4 +1,4 @@
-import { confirm, isCancel, select, text } from '@clack/prompts';
+import { confirm, isCancel, multiselect, select, text } from '@clack/prompts';
 import { CancelledError } from './errors.js';
 
 export interface Choice<T extends string> {
@@ -19,6 +19,12 @@ export interface Prompter {
     choices: readonly Choice<T>[];
     initial?: T;
   }): Promise<T>;
+  /** At least one choice must be picked. */
+  multiselect<T extends string>(options: {
+    message: string;
+    choices: readonly Choice<T>[];
+    initial?: readonly T[];
+  }): Promise<T[]>;
   confirm(options: { message: string; initial?: boolean }): Promise<boolean>;
 }
 
@@ -54,6 +60,22 @@ export const clackPrompter: Prompter = {
     const picked = choices.find((c) => c.value === value);
     if (!picked) throw new Error(`Prompt returned an unknown choice: ${value}`);
     return picked.value;
+  },
+  async multiselect({ message, choices, initial }) {
+    const options = choices.map((c) => ({
+      value: c.value,
+      label: c.label,
+      ...(c.hint === undefined ? {} : { hint: c.hint }),
+    }));
+    const values = unwrap<string[]>(
+      await multiselect<string>({
+        message,
+        options,
+        required: true,
+        ...(initial === undefined ? {} : { initialValues: initial }),
+      }),
+    );
+    return choices.filter((c) => values.includes(c.value)).map((c) => c.value);
   },
   async confirm({ message, initial }) {
     return unwrap<boolean>(

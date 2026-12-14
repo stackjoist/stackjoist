@@ -5,7 +5,10 @@ Status: **implemented for Claude Code** (P3, workflow version 0.1.0). Other agen
 ```bash
 npx create-stackjoist add ai-workflows --dry-run   # preview
 npx create-stackjoist add ai-workflows             # apply (asks first)
+npx create-stackjoist add ai-workflows --agents claude-code --yes
 ```
+
+`--agents` picks the coding agents (comma-separated). Without it, a re-run uses the agents recorded in `.stackjoist/state.json`; a first run asks when there is more than one choice, and `--yes` installs for `claude-code`. Today the only agent is `claude-code`; Codex and Antigravity follow in P8. Choosing fewer agents later does not remove files installed for the others.
 
 ## Platform facts this relies on
 

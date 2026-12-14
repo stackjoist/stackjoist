@@ -9,7 +9,16 @@ export const STATE_FILE = `${STATE_DIR}/state.json`;
 /** What StackJoist has installed into a project, so updates never clobber user edits. */
 export interface ProjectState {
   version: 1;
-  addons: Record<string, { version: string; installedAt: string; updatedAt: string }>;
+  addons: Record<
+    string,
+    {
+      version: string;
+      installedAt: string;
+      updatedAt: string;
+      /** Agents the add-on was installed for (ai-workflows: claude-code, codex, antigravity). */
+      targets?: string[];
+    }
+  >;
   /**
    * Managed files by project-relative path: the hash of the content StackJoist last wrote.
    * With `block`, the hash covers only the body of that marker block inside the file (ADR-021).
