@@ -4,17 +4,18 @@ Releases are published only by the owner, by starting `.github/workflows/release
 
 ## One-time setup (owner)
 
-1. **GitHub environment:** repository Settings → Environments → create `release`, add yourself as a required reviewer, and limit it to the `main` branch. Every release run then waits for your approval.
-2. **npm trusted publisher** ([npm docs](https://docs.npmjs.com/trusted-publishers), read 2026-12-13): on npmjs.com, in the package settings of `create-stackjoist`, add a GitHub Actions trusted publisher with:
+1. **GitHub environment** (done 2026-12-14): repository Settings → Environments → `release`, with the owner as required reviewer ("Prevent self-review" off, so the owner can approve their own run), deployments limited to the `main` branch, and GitHub's default "Allow administrators to bypass" left on. Every release run waits for approval.
+2. **First publish by hand.** The npm docs (read 2026-12-14) configure trusted publishers in the package's settings on npmjs.com, which exist only after the first publish. So `0.1.0` is published once from the owner's machine: from a clean checkout of the release commit, run `pnpm install --frozen-lockfile && pnpm check`, then `npm publish --access public` with your 2FA. Then create the tag and GitHub Release by hand, on GitHub → Releases → Draft a new release (tag `v0.1.0` on the release commit, marked as a pre-release) or with `gh release create v0.1.0 --target <commit> --notes-file <notes> --prerelease`; `node scripts/release-check.mjs 0.1.0 --notes-out <notes>` writes the notes before you publish). Provenance is generated only by trusted publishing, so `0.1.0` has none.
+3. **npm trusted publisher** ([npm docs](https://docs.npmjs.com/trusted-publishers)): after the first publish, in the package settings of `create-stackjoist`, add a GitHub Actions trusted publisher with:
    - Organization or user: `stackjoist`
    - Repository: `stackjoist`
    - Workflow filename: `release.yml` (file name only)
    - Environment: `release`
+   - Allowed actions: **tick "npm publish"**. Configurations created after 2026-09-03 allow only `npm stage publish` by default, and `release.yml` runs `npm publish`, so without this the next release fails. (Stage-only plus a 2FA approval on npmjs.com is stricter; it would need `release.yml` to run `npm stage publish` instead.)
 
-   All fields are case-sensitive, and npm does not check them when you save; mistakes show up only at publish time (for example `ENEEDAUTH`). A new configuration must complete its first publish within 2 days, or it has to be deleted and created again.
+   All fields are case-sensitive, and npm does not check them when you save; mistakes show up only at publish time (for example `ENEEDAUTH`). A new configuration must complete its first publish within 2 days, or it expires and has to be deleted and created again, so add it shortly before the next release.
 
-3. **Not confirmed yet:** the npm docs do not say whether a trusted publisher can be added before the package name exists on npm. If npmjs.com offers no package settings for `create-stackjoist` yet, the first version has to be published once by hand: from a clean checkout of the release commit, run `pnpm install --frozen-lockfile && pnpm check`, then `npm publish --access public` with your 2FA, and then configure the trusted publisher for later versions. Check the current npm docs before deciding.
-4. After trusted publishing works, consider npm's "Require two-factor authentication and disallow tokens" setting for the package.
+4. After trusted publishing works, consider npm's "Require two-factor authentication and disallow tokens" setting for the package. npm's 2026 restrictions on 2FA-bypass tokens (no direct publishing from about January 2027) do not affect this setup, which uses no tokens.
 
 Requirements from the npm docs: npm CLI 11.5.1 or later and Node.js 22.14.0 or later (the workflow uses Node 24 and checks the npm version), the `id-token: write` permission, a public repository for provenance, and a `repository.url` in package.json that matches the GitHub repository. Provenance is generated automatically.
 

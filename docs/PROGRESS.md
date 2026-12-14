@@ -51,4 +51,4 @@
 
 ## Next
 
-Owner: the one-time release setup in docs/RELEASING.md, then v0.1.0.
+Release setup (2026-12-14): the GitHub `release` environment is configured (required reviewer: owner; `main` only; checked through the GitHub API). npm: the package must exist before a trusted publisher can be added, so `0.1.0` is published by hand with 2FA, then the trusted publisher is added with "npm publish" allowed (docs/RELEASING.md). Owner: bump to `0.1.0` in package.json and CHANGELOG, publish, create the GitHub Release.
