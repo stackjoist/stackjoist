@@ -59,7 +59,7 @@ describe('runAdd', () => {
     expect(result.ok).toBe(true);
     expect(result.checks.filter((c) => c.status === 'FAIL')).toEqual([]);
     expect(await readFile(path.join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n');
-    expect(await readdir(path.join(root, '.claude', 'skills'))).toHaveLength(11);
+    expect(await readdir(path.join(root, '.claude', 'skills'))).toHaveLength(12);
     // ADR-022: AGENTS.md holds the core, the reference file the rest; together, the owner policy.
     const agentsMd = await readFile(path.join(root, 'AGENTS.md'), 'utf8');
     const block = findBlock(agentsMd, POLICY_BLOCK);
@@ -95,7 +95,7 @@ describe('runAdd', () => {
     expect(await readdir(root)).not.toContain('.claude');
     expect(await readdir(root)).not.toContain('CLAUDE.md');
     expect(await readdir(root)).toContain('AGENTS.md');
-    expect(await readdir(path.join(root, '.agents', 'skills'))).toHaveLength(11);
+    expect(await readdir(path.join(root, '.agents', 'skills'))).toHaveLength(12);
     const orchestrate = await readFile(
       path.join(root, '.agents/skills/orchestrate/SKILL.md'),
       'utf8',

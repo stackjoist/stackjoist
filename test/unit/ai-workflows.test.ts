@@ -26,10 +26,10 @@ describe('shipped AI assets', () => {
     expect(aiWorkflows.version).toBe(await workflowVersion());
   });
 
-  it('have 11 valid skills with intact references', async () => {
+  it('have 12 valid skills with intact references', async () => {
     const files = await listFiles(path.join(AI, 'skills'));
     const skills = files.filter((f) => f.endsWith('/SKILL.md')).map((f) => f.split('/')[0] ?? '');
-    expect(skills).toHaveLength(11);
+    expect(skills).toHaveLength(12);
     for (const skill of skills) {
       const text = await readFile(path.join(AI, 'skills', skill, 'SKILL.md'), 'utf8');
       const siblings = files

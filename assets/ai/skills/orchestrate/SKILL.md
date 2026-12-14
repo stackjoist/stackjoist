@@ -13,7 +13,7 @@ Task: $ARGUMENTS
 
 - **S** - one module, no contract, data or security change: implementer, then `verify-and-handoff`.
 - **M** - several modules or a behaviour change: planner → (human approval if needed) → implementer → test-engineer → code-reviewer.
-- **L or sensitive** - auth, data or migrations, payments, public APIs, dependencies: M plus security-reviewer. Any UI change adds ui-reviewer.
+- **L or sensitive** - auth, data or migrations, payments, public APIs, dependencies: M plus security-reviewer. Any UI change adds ui-reviewer, and the implementer follows `ui-ux-design`.
 
 State the size and the chosen agents, with one sentence of reasoning. Do not add agents to look thorough.
 

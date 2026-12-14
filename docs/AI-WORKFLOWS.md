@@ -26,7 +26,7 @@ From the Claude Code docs ([skills](https://code.claude.com/docs/en/skills), [su
 | `AGENTS.md`                                   | block   | Owner policy, verbatim, inside `<!-- BEGIN:stackjoist-policy -->` … `<!-- END:stackjoist-policy -->` at the top: the header and sections 0, 1, 2, 5, 6, 10, 12–15, plus a one-line pointer for each moved section; text outside the markers (yours, Next.js, Nest CLI) is never changed (ADR-021, ADR-022) |
 | `docs/ai/policy-reference.md`                 | managed | Policy sections 3, 4, 7, 8, 9 and 11, verbatim (ADR-022)                                                                                                                                                                                                                                                   |
 | `CLAUDE.md`                                   | merged  | Adds the line `@AGENTS.md` if missing; other content untouched                                                                                                                                                                                                                                             |
-| `.claude/skills/*/SKILL.md` (+ `references/`) | managed | 11 skills                                                                                                                                                                                                                                                                                                  |
+| `.claude/skills/*/SKILL.md` (+ `references/`) | managed | 12 skills                                                                                                                                                                                                                                                                                                  |
 | `.claude/agents/*.md`                         | managed | 6 subagents                                                                                                                                                                                                                                                                                                |
 | `.claude/hooks/stackjoist-*.mjs`              | managed | 3 Node hook scripts                                                                                                                                                                                                                                                                                        |
 | `.claude/settings.json`                       | merged  | Adds 3 hook groups and 14 `permissions.ask` rules; replaces only its own previous hooks; never adds `allow` rules or permission modes                                                                                                                                                                      |
@@ -37,19 +37,20 @@ Managed files you edit are never overwritten: on update, the new version is writ
 
 ## Skills
 
-| Skill                | Purpose                                                                                               | Who can start it                 |
-| -------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `repo-discovery`     | Inspect instructions, git state, scripts and conventions before changing anything                     | Claude or you                    |
-| `plan-task`          | Requirements → small tasks with checkable acceptance criteria and a `docs/TASKS.md` entry             | Claude or you                    |
-| `tdd`                | Red → green → refactor; regression test first for bugs                                                | Claude or you                    |
-| `debug-root-cause`   | Reproduce, isolate, fix; CI triage; stop after 3 attempts                                             | Claude or you                    |
-| `api-endpoint`       | Endpoint with validation, authz, error shape, tests (`references/express.md`, `references/nestjs.md`) | Claude or you                    |
-| `db-change`          | Schema, migration, index and query review (`references/prisma.md`, `references/mongoose.md`)          | Claude or you                    |
-| `ui-verify`          | Breakpoints, UI states, themes, keyboard and accessibility; NOT RUN when no browser tool exists       | Claude or you                    |
-| `security-review`    | Trust boundaries, authz, injection, secrets, abuse, dependency audit                                  | Claude or you                    |
-| `verify-and-handoff` | Real checks with PASS/FAIL/NOT RUN/BLOCKED, diff review, TASKS/PROGRESS update                        | Claude or you                    |
-| `release-prep`       | Changelog, verification, `npm pack` inspection, clean install; never publishes                        | You only (`/release-prep`)       |
-| `orchestrate`        | Routes a task to the subagents it needs                                                               | You only (`/orchestrate <task>`) |
+| Skill                | Purpose                                                                                                                   | Who can start it                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `repo-discovery`     | Inspect instructions, git state, scripts and conventions before changing anything                                         | Claude or you                    |
+| `plan-task`          | Requirements → small tasks with checkable acceptance criteria and a `docs/TASKS.md` entry                                 | Claude or you                    |
+| `tdd`                | Red → green → refactor; regression test first for bugs                                                                    | Claude or you                    |
+| `debug-root-cause`   | Reproduce, isolate, fix; CI triage; stop after 3 attempts                                                                 | Claude or you                    |
+| `api-endpoint`       | Endpoint with validation, authz, error shape, tests (`references/express.md`, `references/nestjs.md`)                     | Claude or you                    |
+| `db-change`          | Schema, migration, index and query review (`references/prisma.md`, `references/mongoose.md`)                              | Claude or you                    |
+| `ui-verify`          | Breakpoints, UI states, themes, keyboard and accessibility; NOT RUN when no browser tool exists                           | Claude or you                    |
+| `ui-ux-design`       | Design UI before and while building: flow, layout, spacing, typography, theme tokens, components, states, a11y, microcopy | Claude or you                    |
+| `security-review`    | Trust boundaries, authz, injection, secrets, abuse, dependency audit                                                      | Claude or you                    |
+| `verify-and-handoff` | Real checks with PASS/FAIL/NOT RUN/BLOCKED, diff review, TASKS/PROGRESS update                                            | Claude or you                    |
+| `release-prep`       | Changelog, verification, `npm pack` inspection, clean install; never publishes                                            | You only (`/release-prep`)       |
+| `orchestrate`        | Routes a task to the subagents it needs                                                                                   | You only (`/orchestrate <task>`) |
 
 No skill uses `allowed-tools`, so no skill pre-approves anything.
 
@@ -99,7 +100,7 @@ From the Codex docs ([skills](https://learn.chatgpt.com/docs/build-skills), [cus
 | Path                                                           | Kind     | Notes                                                                                                                                                        |
 | -------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `AGENTS.md`, `docs/ai/policy-reference.md`                     | as above | Shared by every agent                                                                                                                                        |
-| `.agents/skills/*/SKILL.md` (+ `references/`)                  | managed  | The 11 skills, shared with Antigravity: frontmatter `name` and `description` only; `$ARGUMENTS` becomes "the task the user gave with this skill"             |
+| `.agents/skills/*/SKILL.md` (+ `references/`)                  | managed  | The 12 skills, shared with Antigravity: frontmatter `name` and `description` only; `$ARGUMENTS` becomes "the task the user gave with this skill"             |
 | `.agents/skills/{orchestrate,release-prep}/agents/openai.yaml` | managed  | `allow_implicit_invocation: false`: Codex runs these only when you call them (`$orchestrate`, `$release-prep`)                                               |
 | `.codex/agents/*.toml`                                         | managed  | The 6 agents; instructions unchanged, `tools` and `model` dropped, so the reviewers are read-only **by instruction only**                                    |
 | `.codex/hooks/stackjoist-*.mjs`                                | managed  | The same 3 hook scripts                                                                                                                                      |
@@ -113,7 +114,7 @@ From the Antigravity docs ([skills](https://antigravity.google/docs/skills), [su
 
 | Path                                          | Kind    | Notes                                                                                                                                                       |
 | --------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.agents/skills/*/SKILL.md` (+ `references/`) | managed | The same 11 shared skills as for Codex (no `openai.yaml` unless Codex is also chosen)                                                                       |
+| `.agents/skills/*/SKILL.md` (+ `references/`) | managed | The same 12 shared skills as for Codex (no `openai.yaml` unless Codex is also chosen)                                                                       |
 | `.agents/agents/*.md`                         | managed | The 6 agents; `model: inherit`; tools mapped Read/Grep/Glob → `read_file`, Edit → `edit_file`, Write → `write_file`, Bash → `run_command`, WebFetch dropped |
 
 | Agent                                               | Antigravity tools                                     |
@@ -129,7 +130,7 @@ No hooks are installed for Antigravity yet (owner decision 2026-12-14): its work
 In a scratch project after `add ai-workflows --agents antigravity`, opened in Antigravity:
 
 1. The agent follows AGENTS.md (ask it which section covers verification; it should name section 10 and know about `docs/ai/policy-reference.md`).
-2. The 11 skills are listed and `/plan-task` starts one.
+2. The 12 skills are listed and `/plan-task` starts one.
 3. The 6 agents are listed; asking for the `planner` agent runs it, and it does not edit files.
 4. For a later task: record the JSON a workspace `PreToolUse` hook receives for a shell command and a file edit, so the guards can support Antigravity.
 
@@ -138,7 +139,7 @@ In a scratch project after `add ai-workflows --agents antigravity`, opened in An
 In a scratch git project after `add ai-workflows --agents codex`:
 
 1. Trust the project, open `/hooks` and approve the three StackJoist hooks.
-2. Codex lists the 11 skills; `$orchestrate` and `$release-prep` do not start on their own.
+2. Codex lists the 12 skills; `$orchestrate` and `$release-prep` do not start on their own.
 3. Asking Codex to use the `planner` agent works, and the reviewers do not edit files.
 4. Asking Codex to run `git push` is blocked with the StackJoist reason.
 5. Asking Codex to create `.env` is blocked; `.env.example` works.
@@ -148,7 +149,7 @@ In a scratch git project after `add ai-workflows --agents codex`:
 
 Run in a scratch project after `add ai-workflows`, then restart Claude Code there:
 
-1. `/skills` (or the `/` menu) lists the 11 skills; `/release-prep` and `/orchestrate` appear and are not started automatically.
+1. `/skills` (or the `/` menu) lists the 12 skills; `/release-prep` and `/orchestrate` appear and are not started automatically.
 2. `/agents` lists the 6 agents with the tools shown above.
 3. A new session shows the PROGRESS "Next" text if `docs/PROGRESS.md` exists.
 4. Asking Claude to run `git push` triggers a confirmation prompt.
