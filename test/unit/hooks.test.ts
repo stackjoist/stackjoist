@@ -93,6 +93,9 @@ describe('stackjoist-file-guard', () => {
 
 // Codex (ADR-023): no "ask" for PreToolUse, so ask becomes deny with a reason; apply_patch
 // sends the patch text in tool_input.command.
+// Built at runtime so secret scanners do not flag the fixture.
+const FAKE_AWS_KEY = ['AKIA', 'ABCDEFGHIJKLMNOP'].join('');
+
 describe('Codex mode (--agent codex)', () => {
   const codex = (name: string, input: unknown) => run(name, input, {}, ['--agent', 'codex']);
   const patch = (header: string, lines: string[]) =>
@@ -112,7 +115,7 @@ describe('Codex mode (--agent codex)', () => {
 
   it.each([
     [patch('*** Add File: .env', ['+A=1']), 'deny'],
-    [patch('*** Update File: src/a.ts', ['@@', '+const k = "AKIAABCDEFGHIJKLMNOP";']), 'deny'],
+    [patch('*** Update File: src/a.ts', ['@@', `+const k = "${FAKE_AWS_KEY}";`]), 'deny'],
     [patch('*** Update File: src/a.ts', ['*** Move to: .env.local', '+x']), 'deny'],
     [patch('*** Delete File: .env', []), 'deny'],
     [patch('*** Add File: .env.example', ['+A=']), 'none'],
@@ -130,7 +133,7 @@ describe('Codex mode (--agent codex)', () => {
     const r = await codex('stackjoist-file-guard.mjs', {
       tool_name: 'apply_patch',
       tool_input: {
-        command: patch('*** Update File: src/a.ts', ['@@', '-const k = "AKIAABCDEFGHIJKLMNOP";']),
+        command: patch('*** Update File: src/a.ts', ['@@', `-const k = "${FAKE_AWS_KEY}";`]),
       },
     });
     expect(r.decision).toBe('none');
