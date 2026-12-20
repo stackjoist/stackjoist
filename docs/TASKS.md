@@ -4,17 +4,17 @@ Status values: Todo / In Progress / Blocked / Done. Phases follow the approved b
 
 ## Roadmap
 
-| Phase | Goal                                                                                     | Depends on | Status            |
-| ----- | ---------------------------------------------------------------------------------------- | ---------- | ----------------- |
-| P0    | Audit, baseline, decisions, docs                                                         | —          | Done              |
-| P1    | CLI core                                                                                 | P0         | Done              |
-| P2    | Recipe engine + Express + MongoDB + Mongoose                                             | P1         | Done              |
-| P3    | Add-on engine + `ai-workflows` (Claude Code) + `ci-github`                               | P1         | Done              |
-| P4    | Vite + React + TS + Tailwind                                                             | P2         | Done              |
-| P5    | Next.js + TS + Tailwind                                                                  | P4         | Done              |
-| P6    | NestJS + PostgreSQL + Prisma 7.x                                                         | P2         | Done              |
-| P7    | CI, docs, release readiness v0.1 (no publish)                                            | P2–P6      | Done (2026-12-14) |
-| P8    | Codex + Antigravity adapters (shared `.agents/skills`), policy split, UI/UX design skill | P3         | Todo              |
+| Phase | Goal                                                                                     | Depends on | Status                   |
+| ----- | ---------------------------------------------------------------------------------------- | ---------- | ------------------------ |
+| P0    | Audit, baseline, decisions, docs                                                         | —          | Done                     |
+| P1    | CLI core                                                                                 | P0         | Done                     |
+| P2    | Recipe engine + Express + MongoDB + Mongoose                                             | P1         | Done                     |
+| P3    | Add-on engine + `ai-workflows` (Claude Code) + `ci-github`                               | P1         | Done                     |
+| P4    | Vite + React + TS + Tailwind                                                             | P2         | Done                     |
+| P5    | Next.js + TS + Tailwind                                                                  | P4         | Done                     |
+| P6    | NestJS + PostgreSQL + Prisma 7.x                                                         | P2         | Done                     |
+| P7    | CI, docs, release readiness v0.1 (no publish)                                            | P2–P6      | Done (2026-12-14)        |
+| P8    | Codex + Antigravity adapters (shared `.agents/skills`), policy split, UI/UX design skill | P3         | In progress (T8.6 owner) |
 
 ---
 
