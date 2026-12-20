@@ -9,7 +9,7 @@ import { UPSTREAM } from './upstream.js';
 // peer range. The rest is the overlay. Change them only together with a full recipe
 // verification run.
 const dependencies = {
-  next: '16.5.1',
+  next: '16.5.3',
   react: '19.3.1',
   'react-dom': '19.3.1',
 };
@@ -26,7 +26,7 @@ const devDependencies = {
   '@types/react': '^19',
   '@types/react-dom': '^19',
   eslint: '^10',
-  'eslint-config-next': '16.5.1',
+  'eslint-config-next': '16.5.3',
   jsdom: '^31.2.0',
   prettier: '^3.10.2',
   tailwindcss: '4.3.3',

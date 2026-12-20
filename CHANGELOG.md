@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (templates)
+
+- `vite-react`: create-vite 9.4.1 (was 9.4.0); its newer ranges are kept: vite ^8.4.3, @vitejs/plugin-react ^6.3.1, oxlint ^1.97.0, @types/node ^26.6.12, @types/react ^19.3.3.
+- `nextjs`: create-next-app 16.5.3 (was 16.5.1), with next and eslint-config-next 16.5.3.
+
 ### Added
 
 - `stackjoist add ai-workflows --agents <list>`: choose the coding agents to install for; the choice is recorded in `.stackjoist/state.json` and reused on re-runs.

@@ -3,7 +3,7 @@ import type { Upstream } from '../upstream.js';
 /** create-next-app's App Router + Tailwind template (see `Upstream` for how the manifest is used). */
 export const UPSTREAM: Upstream = {
   package: 'create-next-app',
-  version: '16.5.1',
+  version: '16.5.3',
   dir: 'stackjoist-upstream',
   // create-next-app ends package.json with os.EOL (CRLF on Windows): hash it as LF everywhere.
   normalizeLineEndings: true,
@@ -34,7 +34,7 @@ export const UPSTREAM: Upstream = {
     'eslint.config.mjs': '870f1adccecf3051cbcd9fd307cef51d7633cf510979c181a81f4b1797273493',
     'next-env.d.ts': '7b550dda9686c16f36a17bf9051d5dbf31e98555b30d114ac49fc49a1e712651',
     'next.config.ts': '17145a9822ec351b92b8a5f8d3a709a531c8690ed92d397a4405ae084ea9acc7',
-    'package.json': 'b5d7c67b68caf39eb2e54f24305cb1ea99cb14f706b6c70048277f6d906582e0',
+    'package.json': '4ad25e2076af599b4d9ea1add5543b4fad0d98ef20c9f3bf9ab49be71b7b3ccc',
     'public/file.svg': '2b67812c325c199a02536cdbeea0c593a72f707d323b72ee3e08dbab06753bd4',
     'public/globe.svg': 'b614b9bf183925957661ac851498fe1d8029fd43a62fbfed86f9e2624a57e7cf',
     'public/next.svg': '55995dfad6ecb4945a1e856ddca03c5e16aa5bf13fd21b4df6a74ae79357bcfc',
