@@ -3,14 +3,14 @@ import type { Upstream } from '../upstream.js';
 /** create-vite's `react-ts` template (see `Upstream` for how the manifest is used). */
 export const UPSTREAM: Upstream = {
   package: 'create-vite',
-  version: '9.4.1',
+  version: '9.4.2',
   dir: 'stackjoist-upstream',
   args: ['--no-interactive', '--no-immediate', '--template', 'react-ts'],
   files: {
     '.gitignore': 'fe718e7babb14f3cbad2d97f08889b9ce5215ed3fe0e43b2b8cfbfb3b9b844e8',
     '.oxlintrc.json': 'b4d344818a1e1bf43997e4744a9153c8eef770c98b58229cd86363dabb85ded4',
     'index.html': '911f8574f32b0a260d6c94661b3418d0a98ebd0165922c55a4ace64aaf8537ab',
-    'package.json': '1bac19c1cf3fe4483e744c2258938eeece3da16e099661182c27e38e72dc5abe',
+    'package.json': 'ba6d57b82a08ac524b8445eb04e6f6950326aef31424a1129c5a7f621b11770f',
     'public/favicon.svg': '61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66',
     'public/icons.svg': 'b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a',
     'README.md': 'd1d4f9154171d92bcd53e85760f3453ad592e2625b2194e5f618c40630731e40',

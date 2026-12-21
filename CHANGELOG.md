@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before a release, the `Unreleased` section is renamed to `## [x.y.z] - YYYY-MM-DD` (see [docs/RELEASING.md](docs/RELEASING.md)).
 
+## [Unreleased]
+
+### Changed (templates)
+
+- `vite-react`: create-vite 9.4.2 (was 9.4.1); its newer ranges are kept: typescript ~7.1.2, vite ^8.4.5, oxlint ^1.98.0, @types/react ^19.3.4.
+
 ## [0.2.0] - 2026-12-21
 
 ### Changed (templates)
