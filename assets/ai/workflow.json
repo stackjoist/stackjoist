@@ -1,5 +1,5 @@
 {
   "name": "stackjoist-ai-workflow",
-  "version": "0.1.0",
-  "targets": ["claude-code"]
+  "version": "0.2.0",
+  "targets": ["claude-code", "codex", "antigravity"]
 }

@@ -286,7 +286,7 @@ export const aiWorkflows: Addon = {
   title: 'AI workflow for coding agents',
   description:
     'AGENTS.md policy, 12 skills, 6 subagents and safety hooks for Claude Code, OpenAI Codex and Google Antigravity',
-  version: '0.1.0',
+  version: '0.2.0',
   targets: {
     option: 'agents',
     choices: AGENT_TARGETS,

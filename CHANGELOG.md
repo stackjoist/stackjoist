@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before a release, the `Unreleased` section is renamed to `## [x.y.z] - YYYY-MM-DD` (see [docs/RELEASING.md](docs/RELEASING.md)).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-21
 
 ### Changed (templates)
 
@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- `add ai-workflows` is now version 0.2.0. Re-running it on a 0.1.0 install updates the files you have not edited and writes a `.stackjoist-new` file next to any you have.
 - `add ai-workflows`: the policy in `AGENTS.md` is now a shorter core (about 15 KB), and policy sections 3, 4, 7, 8, 9 and 11 move verbatim to `docs/ai/policy-reference.md`, so Codex (32 KiB limit) and Antigravity (24,000 bytes per file) load all of it. Re-running the add-on updates existing installs.
 
 ## [0.1.0] - 2026-12-14
