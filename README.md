@@ -1,8 +1,14 @@
 # StackJoist
 
+[![npm version](https://img.shields.io/npm/v/create-stackjoist)](https://www.npmjs.com/package/create-stackjoist)
+[![CI](https://github.com/stackjoist/stackjoist/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/stackjoist/stackjoist/actions/workflows/ci.yml)
+[![Recipes](https://github.com/stackjoist/stackjoist/actions/workflows/recipes.yml/badge.svg?branch=main)](https://github.com/stackjoist/stackjoist/actions/workflows/recipes.yml)
+[![Node](https://img.shields.io/node/v/create-stackjoist)](package.json)
+[![License: MIT](https://img.shields.io/npm/l/create-stackjoist)](LICENSE)
+
 Scaffold verified TypeScript projects, add capabilities to existing ones, and install a versioned AI development workflow for coding agents.
 
-> **Status: early development (v0.1.0 on npm as `create-stackjoist`).** Commands and generated files may still change between minor versions. See [CHANGELOG.md](CHANGELOG.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: early development (published on npm as `create-stackjoist`).** Commands and generated files may still change between minor versions. See [CHANGELOG.md](CHANGELOG.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Requirements
 
