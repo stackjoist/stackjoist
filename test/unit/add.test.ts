@@ -229,6 +229,15 @@ describe('runAdd', () => {
     await runAdd(opts, makeContext({ cwd: root }), addons);
     expect(await readFile(file, 'utf8')).toBe(edited);
     expect(await readdir(root)).toContain('AGENTS.md.stackjoist-new');
+
+    // While the user merges, re-runs report up to date and make no new backups.
+    const backups = path.join(root, '.stackjoist/backups');
+    const listBackups = () => readdir(backups).catch(() => []);
+    const before = await listBackups();
+    const rerun = makeContext({ cwd: root });
+    await runAdd(opts, rerun, addons);
+    expect(rerun.output.results[0]).toMatchObject({ upToDate: true });
+    expect(await listBackups()).toEqual(before);
   });
 
   it('refuses an AGENTS.md with broken StackJoist markers', async () => {

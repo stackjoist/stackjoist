@@ -130,7 +130,7 @@ Writes `.github/workflows/ci.yml`. It installs dependencies from the lockfile an
 ### Updating and your own changes
 
 - Run the same `add` command again to update. If nothing changed, it says the add-on is up to date.
-- StackJoist never overwrites files you edited. If you changed a file it installed, the new version is written next to it as `<file>.stackjoist-new` for you to merge.
+- StackJoist never overwrites files you edited. If you changed a file it installed, the new version is written next to it as `<file>.stackjoist-new` for you to merge. Until the add-on's version of that file changes again, re-runs leave the `.stackjoist-new` file alone and report up to date.
 - A file StackJoist did not create in a place it wants to write is a conflict: `--yes` stops, and interactively you can choose to get the new version as `<file>.stackjoist-new`.
 - Files it replaces or merges are backed up in `.stackjoist/backups/` (git-ignored).
 - Removing an add-on is manual: delete the files listed in `.stackjoist/state.json`.

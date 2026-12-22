@@ -23,7 +23,10 @@ export type ChangeAction =
   | 'unchanged'
   /** Identical file already present but not yet tracked: starts being tracked. */
   | 'adopt'
-  /** Managed file the user edited: the new version is written next to it. */
+  /**
+   * Managed file the user edited: the new version is written next to it. Without `write`,
+   * that sidecar already holds the new version and nothing is written.
+   */
   | 'sidecar'
   /** Unmanaged file with different content, or a merge that is not possible. */
   | 'conflict';
@@ -115,7 +118,34 @@ function planBlock(
   };
 }
 
+/**
+ * A sidecar that already holds the new version is left alone: rewriting it on every run
+ * would make a backup each time and never report "up to date" while the user merges.
+ */
+async function skipPendingSidecar(root: string, change: PlannedChange): Promise<PlannedChange> {
+  if (change.action !== 'sidecar' || !change.write) return change;
+  if ((await readFileInside(root, change.write.path)) !== change.write.content) return change;
+  const { write, ...rest } = change;
+  return {
+    ...rest,
+    reason: `${change.reason ?? 'you edited this file'}; the new version is already in ${write.path}`,
+  };
+}
+
+/** A sidecar that already holds the new version needs no work. */
+function isSettled(change: PlannedChange): boolean {
+  return change.action === 'unchanged' || (change.action === 'sidecar' && !change.write);
+}
+
 async function planOne(
+  root: string,
+  state: ProjectState,
+  change: FileChange,
+): Promise<PlannedChange> {
+  return skipPendingSidecar(root, await planChange(root, state, change));
+}
+
+async function planChange(
   root: string,
   state: ProjectState,
   change: FileChange,
@@ -194,7 +224,7 @@ export async function planAddon(
 export function hasWork(plan: AddonPlan): boolean {
   const recorded = plan.state.addons[plan.addon.id];
   return (
-    plan.changes.some((c) => c.action !== 'unchanged') ||
+    plan.changes.some((c) => !isSettled(c)) ||
     recorded?.version !== plan.addon.version ||
     [...(recorded.targets ?? [])].sort().join() !== [...plan.targets].sort().join()
   );

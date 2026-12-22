@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- `add`: a `.stackjoist-new` file that already holds the new version is no longer rewritten (and backed up) on every run; re-runs report up to date until the add-on's version of that file changes.
+
 ### Changed (templates)
 
 - `vite-react`: create-vite 9.4.2 (was 9.4.1); its newer ranges are kept: typescript ~7.1.2, vite ^8.4.5, oxlint ^1.98.0, @types/react ^19.3.4.
