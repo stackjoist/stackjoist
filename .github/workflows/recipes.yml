@@ -81,14 +81,40 @@ jobs:
       - name: Verify recipe
         run: node scripts/verify-recipes.mjs --recipe "$RECIPE"
 
-  other-os:
-    name: ${{ matrix.os }} / ${{ matrix.recipe }}
-    runs-on: ${{ matrix.os }}
+  windows:
+    name: windows-latest / ${{ matrix.recipe }}
+    runs-on: windows-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        recipe: ${{ fromJSON(inputs.recipe != '' && inputs.recipe != 'all' && format('["{0}"]', inputs.recipe) || '["express-mongoose","vite-react","nextjs","nestjs-prisma"]') }}
+    env:
+      RECIPE: ${{ matrix.recipe }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Verify recipe
+        run: node scripts/verify-recipes.mjs --recipe "$RECIPE"
+
+  macos:
+    name: macos-latest / ${{ matrix.recipe }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      # One at a time: GitHub cancels a job that waits 15 minutes for a runner, and macOS runners
+      # are scarce, so four jobs queued at once often lost some of them.
+      max-parallel: 1
+      matrix:
         recipe: ${{ fromJSON(inputs.recipe != '' && inputs.recipe != 'all' && format('["{0}"]', inputs.recipe) || '["express-mongoose","vite-react","nextjs","nestjs-prisma"]') }}
     env:
       RECIPE: ${{ matrix.recipe }}

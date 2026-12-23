@@ -22,7 +22,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for the verified commands and the CI workfl
 
 ## Known gaps
 
-- Docker-based checks cannot run on the current dev machine; they run in the nightly `recipes.yml` on Ubuntu. macOS is covered only by that nightly run.
+- Docker-based checks cannot run on the current dev machine; they run in the nightly `recipes.yml` on Ubuntu. macOS is covered only by that nightly run. A macOS job marked cancelled with no steps never got a GitHub runner: count it as NOT RUN, not as a failure of the recipe, and re-run it.
 - The workflows themselves are proven only by real GitHub runs after a push.
 - UI recipe E2E runs in Chromium only; Firefox and WebKit are not tested. Automated axe checks do not replace a manual screen-reader check.
 - Upstream-based recipes need network access to the npm registry during `create`.

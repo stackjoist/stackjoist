@@ -36,12 +36,12 @@ Run the local build directly: `node dist/cli/index.js --help`.
 
 ## Continuous integration
 
-| Workflow                        | When                              | What                                                                                                                             |
-| ------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/ci.yml`      | every push to `main` and every PR | `pnpm check` on Ubuntu and Windows × Node 22 and 24; `pnpm audit --prod`; gitleaks CLI over the full git history                 |
-| `.github/workflows/recipes.yml` | nightly, or manually (one recipe) | `verify-recipes` for every recipe with npm and pnpm on Ubuntu (real PostgreSQL service, Docker Compose check), Windows and macOS |
-| `.github/workflows/canary.yml`  | weekly, or manually               | `upstream-canary` on Ubuntu, Windows and macOS: pinned output vs. manifests, and newer releases of the pinned generators         |
-| `.github/workflows/release.yml` | manually only, owner approval     | release checks, `pnpm check`, npm publish with trusted publishing, then tag + GitHub Release. See [RELEASING.md](RELEASING.md)   |
+| Workflow                        | When                              | What                                                                                                                                                 |
+| ------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/ci.yml`      | every push to `main` and every PR | `pnpm check` on Ubuntu and Windows × Node 22 and 24; `pnpm audit --prod`; gitleaks CLI over the full git history                                     |
+| `.github/workflows/recipes.yml` | nightly, or manually (one recipe) | `verify-recipes` for every recipe with npm and pnpm on Ubuntu (real PostgreSQL service, Docker Compose check), Windows and macOS (one job at a time) |
+| `.github/workflows/canary.yml`  | weekly, or manually               | `upstream-canary` on Ubuntu, Windows and macOS: pinned output vs. manifests, and newer releases of the pinned generators                             |
+| `.github/workflows/release.yml` | manually only, owner approval     | release checks, `pnpm check`, npm publish with trusted publishing, then tag + GitHub Release. See [RELEASING.md](RELEASING.md)                       |
 
 Actions are pinned to full commit SHAs. Secret scanning uses the gitleaks CLI (MIT) at a fixed version with a checksum check; reviewed false positives go in `.gitleaksignore` with a reason.
 
