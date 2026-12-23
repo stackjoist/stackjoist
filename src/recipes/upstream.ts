@@ -1,5 +1,5 @@
 import type { PlanOp, WriteFileOp } from '../core/plan.js';
-import { execPackageCommand, type PackageManagerId } from '../core/pm.js';
+import { execPackageCommand, execPinnedPackages, type PackageManagerId } from '../core/pm.js';
 
 /**
  * An upstream generator pinned to one exact version (ADR-016). `files` is the
@@ -11,6 +11,11 @@ import { execPackageCommand, type PackageManagerId } from '../core/pm.js';
 export interface Upstream {
   package: string;
   version: string;
+  /**
+   * Set when a dependency of the generator writes the files and the generator only gives a
+   * range for it: `packages` are the exact versions to use, `bin` is the generator's command.
+   */
+  pinned?: { bin: string; packages: Readonly<Record<string, string>> };
   /** Words that come before the directory, such as `new` for the Nest CLI. */
   command?: readonly string[];
   /** Directory, relative to the staging root, that the generator writes into. */
@@ -33,10 +38,23 @@ export function upstreamArgs(upstream: Upstream): string[] {
   return [...(upstream.command ?? []), upstream.dir, ...upstream.args];
 }
 
+/** The command that runs the generator; the canary and manifest scripts use the same one. */
+export function upstreamCommand(
+  upstream: Upstream,
+  packageManager: PackageManagerId,
+): { file: string; args: string[] } {
+  const spec = upstreamSpec(upstream);
+  const args = upstreamArgs(upstream);
+  if (!upstream.pinned) return execPackageCommand(packageManager, spec, args);
+  const { bin, packages } = upstream.pinned;
+  const specs = Object.entries(packages).map(([name, version]) => `${name}@${version}`);
+  return execPinnedPackages([spec, ...specs], bin, args);
+}
+
 /** Runs the generator, proves its output is the expected one, then moves it to the project root. */
 export function upstreamOps(upstream: Upstream, packageManager: PackageManagerId): PlanOp[] {
   const spec = upstreamSpec(upstream);
-  const generate = execPackageCommand(packageManager, spec, upstreamArgs(upstream));
+  const generate = upstreamCommand(upstream, packageManager);
   return [
     {
       kind: 'run',

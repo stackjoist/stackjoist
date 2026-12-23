@@ -8,7 +8,7 @@ import { UPSTREAM as NEST_UPSTREAM } from '../../src/recipes/nestjs-prisma/upstr
 import { nextjs } from '../../src/recipes/nextjs/recipe.js';
 import { UPSTREAM as NEXT_UPSTREAM } from '../../src/recipes/nextjs/upstream.js';
 import type { Recipe } from '../../src/recipes/types.js';
-import { upstreamArgs, type Upstream } from '../../src/recipes/upstream.js';
+import { upstreamArgs, upstreamCommand, type Upstream } from '../../src/recipes/upstream.js';
 import { viteReact } from '../../src/recipes/vite-react/recipe.js';
 import { UPSTREAM as VITE_UPSTREAM } from '../../src/recipes/vite-react/upstream.js';
 
@@ -145,7 +145,7 @@ describe.each(UPSTREAM_RECIPES)(
       const [first] = (await recipe.plan({ projectName: 'web', packageManager: pm })).ops;
       expect(first?.kind).toBe('run');
       if (first?.kind !== 'run') return;
-      expect(first.file).toBe(pm);
+      expect(first.file).toBe(upstream.pinned ? 'npm' : pm);
       expect(first.args).toContain(`${upstream.package}@${upstream.version}`);
       expect(first.args.slice(-upstreamArgs(upstream).length)).toEqual(upstreamArgs(upstream));
       expect(upstream.version).toMatch(/^\d+\.\d+\.\d+$/);
@@ -229,6 +229,17 @@ describe('nestjs-prisma recipe', () => {
   it('runs `nest new` with the directory after the command', () => {
     expect(upstreamArgs(NEST_UPSTREAM).slice(0, 2)).toEqual(['new', NEST_UPSTREAM.dir]);
   });
+
+  it.each(['npm', 'pnpm'] as const)(
+    'pins the schematics that hold the template files, through npm, with --pm %s',
+    (pm) => {
+      const { file, args } = upstreamCommand(NEST_UPSTREAM, pm);
+      expect(file).toBe('npm');
+      expect(args.slice(0, args.indexOf('--') + 2).join(' ')).toMatch(
+        /^exec --yes --package @nestjs\/cli@\d+\.\d+\.\d+ --package @nestjs\/schematics@\d+\.\d+\.\d+ -- nest$/,
+      );
+    },
+  );
 
   it('keeps the Nest CLI AGENTS.md and CLAUDE.md from upstream', async () => {
     const { ops } = await nestjsPrisma.plan({ projectName: 'api', packageManager: 'npm' });

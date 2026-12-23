@@ -7,6 +7,7 @@ import {
   detectFromLockfiles,
   detectFromUserAgent,
   execPackageCommand,
+  execPinnedPackages,
   installCommand,
 } from '../../src/core/pm.js';
 import { tempDir } from '../helpers.js';
@@ -70,6 +71,18 @@ describe('execPackageCommand', () => {
     expect(execPackageCommand('pnpm', 'create-vite@9.4.0', ['app'])).toEqual({
       file: 'pnpm',
       args: ['dlx', 'create-vite@9.4.0', 'app'],
+    });
+  });
+});
+
+describe('execPinnedPackages', () => {
+  it('runs a binary with every listed package at an exact version', () => {
+    expect(execPinnedPackages(['gen@1.0.0', '@x/templates@2.0.0'], 'gen', ['new', 'app'])).toEqual({
+      file: 'npm',
+      args: [
+        ...['exec', '--yes', '--package', 'gen@1.0.0', '--package', '@x/templates@2.0.0'],
+        ...['--', 'gen', 'new', 'app'],
+      ],
     });
   });
 });

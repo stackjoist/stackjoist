@@ -19,22 +19,23 @@ export async function loadUpstream(recipeId) {
   }
 }
 
-/** path -> sha256 of every file the generator writes at `version`. */
-export async function generateManifest(upstream, version) {
+/**
+ * path -> sha256 of every file the generator writes. Uses an empty npm cache: a cached
+ * generator keeps its old dependencies and would hide a change that new users get.
+ */
+export async function generateManifest(upstream) {
   const { listFiles } = await import(dist('core/assets.js'));
   const { crlfToLf } = await import(dist('core/plan.js'));
-  const { upstreamArgs } = await import(dist('recipes/upstream.js'));
+  const { upstreamCommand } = await import(dist('recipes/upstream.js'));
   const work = await mkdtemp(path.join(os.tmpdir(), 'stackjoist-upstream-'));
   try {
-    await execa(
-      'npm',
-      ['exec', '--yes', '--', `${upstream.package}@${version}`, ...upstreamArgs(upstream)],
-      {
-        cwd: work,
-        stdin: 'ignore',
-        stderr: 'inherit',
-      },
-    );
+    const { file: command, args } = upstreamCommand(upstream, 'npm');
+    await execa(command, args, {
+      cwd: work,
+      env: { npm_config_cache: path.join(work, '.npm-cache') },
+      stdin: 'ignore',
+      stderr: 'inherit',
+    });
     const dir = path.join(work, upstream.dir);
     const manifest = {};
     for (const file of await listFiles(dir)) {
@@ -48,6 +49,24 @@ export async function generateManifest(upstream, version) {
   } finally {
     await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
   }
+}
+
+/** The same generator with every pinned package at its latest version. */
+export async function latestUpstream(upstream) {
+  const latest = async (name) =>
+    (await execa('npm', ['view', `${name}@latest`, 'version'], { stdin: 'ignore' })).stdout.trim();
+  const version = await latest(upstream.package);
+  if (!upstream.pinned) return { ...upstream, version };
+  const packages = {};
+  for (const name of Object.keys(upstream.pinned.packages)) packages[name] = await latest(name);
+  return { ...upstream, version, pinned: { ...upstream.pinned, packages } };
+}
+
+/** `12.0.15`, or `12.0.15 (@nestjs/schematics 12.0.17)` with pinned packages. */
+export function describeVersions({ version, pinned }) {
+  if (!pinned) return version;
+  const packages = Object.entries(pinned.packages).map((entry) => entry.join(' '));
+  return `${version} (${packages.join(', ')})`;
 }
 
 /** Files that differ between two manifests. */

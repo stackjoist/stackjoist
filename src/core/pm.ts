@@ -75,6 +75,22 @@ export function execPackageCommand(
     : { file: 'npm', args: ['exec', '--yes', '--', spec, ...args] };
 }
 
+/**
+ * Runs `bin` from the first of several packages, all at the exact versions in `specs`. Always
+ * npm: npm shares one copy with the packages that depend on it, while `pnpm dlx` still gives
+ * them the newest version their range allows.
+ */
+export function execPinnedPackages(
+  specs: readonly string[],
+  bin: string,
+  args: readonly string[],
+): { file: string; args: string[] } {
+  return {
+    file: 'npm',
+    args: ['exec', '--yes', ...specs.flatMap((s) => ['--package', s]), '--', bin, ...args],
+  };
+}
+
 export function runScriptCommand(
   pm: PackageManagerId,
   script: string,

@@ -4,8 +4,13 @@
 // changes the recipes: a bump stays a deliberate, fully verified change. Exit 1 when the pinned output or a newer release's output differs.
 // Usage: pnpm build && node scripts/upstream-canary.mjs
 import { appendFile } from 'node:fs/promises';
-import { execa } from 'execa';
-import { diffManifests, generateManifest, loadUpstream } from './lib/upstream.mjs';
+import {
+  describeVersions,
+  diffManifests,
+  generateManifest,
+  latestUpstream,
+  loadUpstream,
+} from './lib/upstream.mjs';
 
 const { recipes } = await import(new URL('../dist/recipes/registry.js', import.meta.url).href);
 
@@ -25,19 +30,15 @@ for (const recipe of recipes) {
   if (!upstream) continue;
   // The pinned version is regenerated every run: a moved dist-tag, a republished package or
   // output that differs on this OS (line endings, paths) would break `create` here.
-  const pinnedChanged = describe(
-    diffManifests(upstream.files, await generateManifest(upstream, upstream.version)),
-  );
-  const latest = (
-    await execa('npm', ['view', `${upstream.package}@latest`, 'version'], { stdin: 'ignore' })
-  ).stdout.trim();
+  const pinnedChanged = describe(diffManifests(upstream.files, await generateManifest(upstream)));
+  const latest = await latestUpstream(upstream);
+  const pinnedVersions = describeVersions(upstream);
+  const latestVersions = describeVersions(latest);
   const results = [
     pinnedChanged ? `PINNED OUTPUT DIFFERS (${pinnedChanged})` : 'pinned output matches',
   ];
-  if (latest !== upstream.version) {
-    const latestChanged = describe(
-      diffManifests(upstream.files, await generateManifest(upstream, latest)),
-    );
+  if (latestVersions !== pinnedVersions) {
+    const latestChanged = describe(diffManifests(upstream.files, await generateManifest(latest)));
     if (latestChanged) attention = true;
     results.push(
       latestChanged
@@ -46,7 +47,7 @@ for (const recipe of recipes) {
     );
   }
   if (pinnedChanged) attention = true;
-  rows.push([recipe.id, upstream.package, upstream.version, latest, results.join('; ')]);
+  rows.push([recipe.id, upstream.package, pinnedVersions, latestVersions, results.join('; ')]);
 }
 
 const table = [

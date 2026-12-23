@@ -4,6 +4,8 @@ import type { Upstream } from '../upstream.js';
 export const UPSTREAM: Upstream = {
   package: '@nestjs/cli',
   version: '12.0.15',
+  // The CLI depends on ^12.0.13 of the schematics, which hold the template files.
+  pinned: { bin: 'nest', packages: { '@nestjs/schematics': '12.0.17' } },
   command: ['new'],
   dir: 'stackjoist-upstream',
   // The Nest CLI writes CRLF on Windows and LF elsewhere.

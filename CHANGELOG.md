@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- `nestjs-prisma`: creating a project works again. The Nest CLI takes its template files from `@nestjs/schematics`, which was not pinned; its 12.1.0 release changed `package.json`, so generation stopped with "produced different files". Both packages are now pinned, and this step always runs through npm, also with `--pm pnpm`.
 - `add`: a `.stackjoist-new` file that already holds the new version is no longer rewritten (and backed up) on every run; re-runs report up to date until the add-on's version of that file changes.
 
 ### Changed (templates)

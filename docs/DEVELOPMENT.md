@@ -47,9 +47,11 @@ Actions are pinned to full commit SHAs. Secret scanning uses the gitleaks CLI (M
 
 ### Bumping a pinned generator
 
-1. `pnpm build && node scripts/upstream-manifest.mjs <id> --version <new>` and compare with `src/recipes/<id>/upstream.ts`.
+1. `pnpm build && node scripts/upstream-manifest.mjs <id> --version <new>` and compare with `src/recipes/<id>/upstream.ts`. For a generator with `pinned` packages (nestjs-prisma), add `--pin @nestjs/schematics@<new>`.
 2. Review every changed upstream file against the overlay in `assets/templates/<id>/`.
 3. Update the version and manifest, run `pnpm check` and `pnpm test:recipes --recipe <id>`, and update docs/COMPATIBILITY.md.
+
+A generator whose dependencies write project files must pin them in `pinned` (check `npm view <generator> dependencies`). The manifest and canary scripts use an empty npm cache; `verify-recipes` uses yours, which can hide a changed dependency, so set `npm_config_cache` to an empty folder when you need what a new user gets.
 
 ## Conventions
 
