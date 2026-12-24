@@ -3,9 +3,9 @@ import type { Upstream } from '../upstream.js';
 /** The Nest CLI and the exact files it writes for these options (ADR-016). */
 export const UPSTREAM: Upstream = {
   package: '@nestjs/cli',
-  version: '12.0.15',
+  version: '12.1.0',
   // The CLI depends on ^12.0.13 of the schematics, which hold the template files.
-  pinned: { bin: 'nest', packages: { '@nestjs/schematics': '12.0.17' } },
+  pinned: { bin: 'nest', packages: { '@nestjs/schematics': '12.1.0' } },
   command: ['new'],
   dir: 'stackjoist-upstream',
   // The Nest CLI writes CRLF on Windows and LF elsewhere.
@@ -30,7 +30,7 @@ export const UPSTREAM: Upstream = {
     'AGENTS.md': '62b22b45646c284b2d2f6f8adc2d924617e94d8ab39f023a772039c3cf248761',
     'CLAUDE.md': '336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49',
     'nest-cli.json': 'bcb15e3049ff5d131762d2bfe3a6f917c3c64c83ac772467a4073975cd423b5b',
-    'package.json': '0b29b38f88d5a76c7be7093a543ebe0b3452ab79714fc724f8a6fdd6fb4d5ff7',
+    'package.json': '52bd93764b9cd28fac13246d8a3964c65d10a930171688823f31c1559d6af457',
     'README.md': 'e7661defa3915c84dd8ba3483877ec3e5040b4746be1ebcaf819e5e01a6acfa7',
     'src/app.controller.spec.ts':
       '97c79df954aafe787ec44ed0da64f146a41affe994eb9a6c02b57eebfdb4477a',

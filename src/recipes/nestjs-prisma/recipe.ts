@@ -28,7 +28,7 @@ const devDependencies = {
   '@types/express': '^5.0.0',
   '@types/node': '^24.0.0',
   '@types/supertest': '^7.0.0',
-  '@vitest/coverage-v8': '^4.1.2',
+  '@vitest/coverage-v8': '^5.1.2',
   oxlint: '^1.58.0',
   'oxlint-tsgolint': '^7.0.2001',
   prettier: '^3.4.2',
@@ -37,7 +37,7 @@ const devDependencies = {
   supertest: '^7.0.0',
   typescript: '^6.0.2',
   vite: '^8.0.0',
-  vitest: '^4.1.2',
+  vitest: '^5.1.2',
 };
 
 // pnpm (>= 10.26) only runs dependency install scripts that are explicitly allowed, and
@@ -71,7 +71,7 @@ function packageJson({ projectName }: RecipeContext): string {
     private: true,
     license: 'UNLICENSED',
     type: 'module',
-    engines: { node: '^22.12.0 || >=24.0.0' },
+    engines: { node: '^22.12.0 || ^24.0.0 || >=26.0.0' },
     scripts: {
       postinstall: 'prisma generate',
       build: 'prisma generate && nest build',

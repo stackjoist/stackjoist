@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before a release, the `Unreleased` section is renamed to `## [x.y.z] - YYYY-MM-DD` (see [docs/RELEASING.md](docs/RELEASING.md)).
 
+## [Unreleased]
+
+### Changed (templates)
+
+- `nestjs-prisma`: @nestjs/cli 12.1.0 (was 12.0.15) with @nestjs/schematics 12.1.0 (was 12.0.17). New projects use Vitest 5 (was 4), which does not support Node 25, so `engines` is now `^22.12.0 || ^24.0.0 || >=26.0.0`.
+
 ## [0.2.1] - 2026-12-23
 
 ### Fixed
