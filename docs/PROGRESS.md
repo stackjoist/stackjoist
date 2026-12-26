@@ -87,4 +87,6 @@ Nightly `recipes.yml` run #16 (2026-12-24, `364e384`): 10 of 12 jobs PASS: all f
 
 Nightly `recipes.yml` run #17 (2026-12-25, `20cf4b2`): 10 of 12 jobs PASS: all four recipes on Linux and Windows, vite-react (create-vite 9.4.2, first time on macOS) and nestjs-prisma on macOS. NOT RUN: macOS express-mongoose and nextjs, cancelled without a runner, so the run is red with no failed check. With nextjs on macOS from run #16, the three generator-based recipes have now passed on Linux, Windows and macOS with their current pins.
 
-Next: T8.6, the owner's checklist in Codex and Antigravity (docs/AI-WORKFLOWS.md); T8.8 (docs) is done: TESTING.md and ARCHITECTURE.md now describe the three adapters. Then: a macOS `recipes.yml` run of express-mongoose that gets a runner (none in runs #16 and #17).
+Nightly `recipes.yml` run #18 (2026-12-26, `3031c64`): 11 of 12 jobs PASS; NOT RUN: macOS express-mongoose, cancelled without a runner. It was first in the macOS list and got no runner in runs #16, #17 and #18, while most later jobs did, so (owner-approved 2026-12-26) it now runs last on macOS. This tests the guess that the first job is the one that loses out; it does not add runners, so another recipe may be cancelled instead. NOT RUN: the new order on GitHub.
+
+Next: T8.6, the owner's checklist in Codex and Antigravity (docs/AI-WORKFLOWS.md); T8.8 (docs) is done: TESTING.md and ARCHITECTURE.md now describe the three adapters. Then: a macOS `recipes.yml` run of express-mongoose that gets a runner (none in runs #16 to #18).
