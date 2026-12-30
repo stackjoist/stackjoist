@@ -112,8 +112,8 @@ jobs:
     strategy:
       fail-fast: false
       # One at a time: GitHub cancels a job that waits 15 minutes for a runner, and macOS runners
-      # are scarce, so four jobs queued at once often lost some of them. The first job is the one
-      # most often left without a runner, so express-mongoose, which kept missing out, goes last.
+      # are scarce, so four jobs queued at once often lost some of them. This makes that
+      # rarer, not impossible: run a recipe that got no runner again by hand. The order does not matter.
       max-parallel: 1
       matrix:
         recipe: ${{ fromJSON(inputs.recipe != '' && inputs.recipe != 'all' && format('["{0}"]', inputs.recipe) || '["vite-react","nextjs","nestjs-prisma","express-mongoose"]') }}
