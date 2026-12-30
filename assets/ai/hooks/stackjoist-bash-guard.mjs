@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Installed by StackJoist (managed file). Claude Code PreToolUse hook for the Bash tool.
+// Installed by StackJoist (managed file). Claude Code PreToolUse hook for the Bash and
+// PowerShell tools.
 // With `--agent codex` it runs as an OpenAI Codex hook: Codex cannot "ask" from a PreToolUse
 // hook (it would run the tool anyway), so every "ask" becomes "deny" with the same reason.
 // Asks for human confirmation before destructive or externally visible commands, and blocks
@@ -40,6 +41,15 @@ const RULES = [
   [/\b(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b/, 'runs a downloaded script'],
   [
     /\brm\s+-[a-z]*r[a-z]*\s+(-[a-z]+\s+)*(\/|~|\.\.|\$HOME|[a-z]:[\\/])/i,
+    'recursive delete outside the project',
+  ],
+  // The same two risks in PowerShell.
+  [
+    /\b(iwr|irm|curl|wget|invoke-webrequest|invoke-restmethod)\b[^\n|]*\|\s*(iex|invoke-expression)\b|\b(iex|invoke-expression)\b[^\n]*\b(iwr|irm|invoke-webrequest|invoke-restmethod|downloadstring)\b/i,
+    'runs a downloaded script',
+  ],
+  [
+    /\b(remove-item|ri|rm|rd|rmdir|del|erase)\b(?=[^\n;|]*\s-r(ec\w*)?\b)[^\n;|]*\s["']?(\/|~|\.\.|\$HOME|\$env:USERPROFILE|[a-z]:[\\/])/i,
     'recursive delete outside the project',
   ],
 ];

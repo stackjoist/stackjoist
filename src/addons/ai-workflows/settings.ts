@@ -4,15 +4,21 @@
 
 const HOOK_MARKER = '/.claude/hooks/stackjoist-';
 
+const ASK_COMMANDS = [
+  'git push *',
+  'git reset --hard *',
+  'git clean *',
+  'npm publish *',
+  'pnpm publish *',
+  'yarn publish *',
+  'npx prisma migrate reset *',
+  'prisma migrate reset *',
+];
+
 export const ASK_RULES = [
-  'Bash(git push *)',
-  'Bash(git reset --hard *)',
-  'Bash(git clean *)',
-  'Bash(npm publish *)',
-  'Bash(pnpm publish *)',
-  'Bash(yarn publish *)',
-  'Bash(npx prisma migrate reset *)',
-  'Bash(prisma migrate reset *)',
+  ...ASK_COMMANDS.map((command) => `Bash(${command})`),
+  // Claude Code's PowerShell tool (Windows) has its own rules; Bash rules do not cover it.
+  ...ASK_COMMANDS.map((command) => `PowerShell(${command})`),
   'Read(**/.env)',
   'Read(**/.env.local)',
   'Read(**/.env.production)',
@@ -45,7 +51,7 @@ function hook(script: string): HookHandler {
 
 export const HOOKS: Record<string, HookGroup[]> = {
   PreToolUse: [
-    { matcher: 'Bash', hooks: [hook('stackjoist-bash-guard.mjs')] },
+    { matcher: 'Bash|PowerShell', hooks: [hook('stackjoist-bash-guard.mjs')] },
     { matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: [hook('stackjoist-file-guard.mjs')] },
   ],
   SessionStart: [

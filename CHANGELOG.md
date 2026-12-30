@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Before a release, the `Unreleased` section is renamed to `## [x.y.z] - YYYY-MM-DD` (see [docs/RELEASING.md](docs/RELEASING.md)).
 
+## [Unreleased]
+
+### Fixed
+
+- `ai-workflows` for Claude Code on Windows: the command guard and the approval rules now also cover Claude Code's `PowerShell` tool; before, only its `Bash` tool was checked, so for example `git push` through PowerShell was not. The guard also recognises `iwr … | iex` and `Remove-Item -Recurse` outside the project. Run `add ai-workflows` again to update.
+
 ## [0.2.2] - 2026-12-30
 
 ### Fixed

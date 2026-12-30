@@ -116,7 +116,10 @@ describe('mergeSettings', () => {
     expect(s.permissions.allow).toBeUndefined();
     expect(s.permissions.defaultMode).toBeUndefined();
     const bash = s.hooks['PreToolUse']?.[0];
-    expect(bash?.matcher).toBe('Bash');
+    // Claude Code's PowerShell tool (Windows) is a separate tool with separate rules.
+    expect(bash?.matcher).toBe('Bash|PowerShell');
+    expect(ASK_RULES).toContain('Bash(git push *)');
+    expect(ASK_RULES).toContain('PowerShell(git push *)');
     expect(bash?.hooks[0]?.args[0]).toBe(
       '${CLAUDE_PROJECT_DIR}/.claude/hooks/stackjoist-bash-guard.mjs',
     );

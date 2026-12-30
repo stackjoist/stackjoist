@@ -115,7 +115,7 @@ What the workflow contains:
 - **Policy:** the rules every agent follows (plan first, small changes, verify every claim, report checks as PASS / FAIL / NOT RUN / BLOCKED, ask before risky actions). It goes in a marked block at the top of `AGENTS.md`; anything else in that file, such as Next.js or Nest CLI notes, is left alone.
 - **Skills:** `repo-discovery`, `plan-task`, `tdd`, `debug-root-cause`, `api-endpoint`, `db-change`, `ui-ux-design`, `ui-verify`, `security-review`, `verify-and-handoff`, `release-prep` and `orchestrate`.
 - **Subagents:** `planner`, `implementer`, `test-engineer`, `code-reviewer`, `security-reviewer`, `ui-reviewer`.
-- **Safety hooks** (Claude Code and Codex): ask before (Claude Code) or block (Codex) pushes, publishes, hard resets, destructive database or Docker commands and `curl | sh`; refuse edits to `.env` files and common shell commands that write them (`.env.example` stays editable), and ask about (Claude Code) or block (Codex) new content that looks like a private key or token. Hooks are a safety net, not a guarantee.
+- **Safety hooks** (Claude Code, including its PowerShell tool, and Codex): ask before (Claude Code) or block (Codex) pushes, publishes, hard resets, destructive database or Docker commands and `curl | sh`; refuse edits to `.env` files and common shell commands that write them (`.env.example` stays editable), and ask about (Claude Code) or block (Codex) new content that looks like a private key or token. Hooks are a safety net, not a guarantee.
 
 **Codex runs the hooks only after you approve them.** Until then it skips them, and the guards do nothing:
 
