@@ -1,6 +1,6 @@
 # AI Workflows
 
-Status: **implemented for Claude Code, OpenAI Codex and Google Antigravity** (P3, P8; workflow version 0.2.0). The manual checklist passed in Antigravity on 2026-12-30, except the hook input (step 4, not run); the Codex checklist passed the same day in the VS Code extension on Windows (T8.6).
+Status: **implemented for Claude Code, OpenAI Codex and Google Antigravity** (P3, P8; workflow version 0.2.2). The manual checklist passed in Antigravity on 2026-12-30, except the hook input (step 4, not run); the Codex checklist passed the same day in the VS Code extension on Windows (T8.6).
 
 ```bash
 npx create-stackjoist add ai-workflows --dry-run   # preview

@@ -107,7 +107,7 @@ Without `--agents`, a first run asks which agents to install for (`--yes` picks 
 | ------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | every agent        |               | `AGENTS.md` (policy block), `docs/ai/policy-reference.md`, `.stackjoist/state.json`                                | Commit them                                                                                  |
 | Claude Code        | `claude-code` | `CLAUDE.md` (imports `AGENTS.md`), `.claude/skills/`, `.claude/agents/`, `.claude/hooks/`, `.claude/settings.json` | Restart Claude Code; try `/orchestrate <task>`                                               |
-| OpenAI Codex       | `codex`       | `.agents/skills/`, `.codex/agents/*.toml`, `.codex/hooks/`, `.codex/hooks.json`                                    | Trust the project, then approve the StackJoist hooks in `/hooks`; call skills with `$<name>` |
+| OpenAI Codex       | `codex`       | `.agents/skills/`, `.codex/agents/*.toml`, `.codex/hooks/`, `.codex/hooks.json`                                    | Trust the project, then approve the StackJoist hooks (see below); call skills with `$<name>` |
 | Google Antigravity | `antigravity` | `.agents/skills/`, `.agents/agents/*.md` (no hooks yet)                                                            | Open the project; call skills with `/<name>`                                                 |
 
 What the workflow contains:
@@ -115,7 +115,16 @@ What the workflow contains:
 - **Policy:** the rules every agent follows (plan first, small changes, verify every claim, report checks as PASS / FAIL / NOT RUN / BLOCKED, ask before risky actions). It goes in a marked block at the top of `AGENTS.md`; anything else in that file, such as Next.js or Nest CLI notes, is left alone.
 - **Skills:** `repo-discovery`, `plan-task`, `tdd`, `debug-root-cause`, `api-endpoint`, `db-change`, `ui-ux-design`, `ui-verify`, `security-review`, `verify-and-handoff`, `release-prep` and `orchestrate`.
 - **Subagents:** `planner`, `implementer`, `test-engineer`, `code-reviewer`, `security-reviewer`, `ui-reviewer`.
-- **Safety hooks** (Claude Code and Codex): ask before (Claude Code) or block (Codex) pushes, publishes, hard resets, destructive database or Docker commands and `curl | sh`; refuse edits to `.env` files, and ask about (Claude Code) or block (Codex) new content that looks like a private key or token. Hooks are a safety net, not a guarantee.
+- **Safety hooks** (Claude Code and Codex): ask before (Claude Code) or block (Codex) pushes, publishes, hard resets, destructive database or Docker commands and `curl | sh`; refuse edits to `.env` files and common shell commands that write them (`.env.example` stays editable), and ask about (Claude Code) or block (Codex) new content that looks like a private key or token. Hooks are a safety net, not a guarantee.
+
+**Codex runs the hooks only after you approve them.** Until then it skips them, and the guards do nothing:
+
+- Codex CLI: open `/hooks` and trust the three StackJoist hooks.
+- Codex VS Code extension: choose **Review hooks** at the message box, or open Settings > Hooks.
+- On Windows, approve them in each of the two that you use; one approval does not cover the other.
+- To check, ask Codex in a new chat to run `git push` in a project without a remote: it should report that the StackJoist guard blocked it.
+
+Versions 0.2.0 and 0.2.1 installed Codex hooks that do not run on Windows. Run `npx create-stackjoist@latest add ai-workflows` again in those projects and approve the changed hooks.
 
 Each agent works differently, so some limits apply (for example, Codex and Antigravity reviewers are read-only by instruction only). The full list of files, limits and manual checks for each agent is in [docs/AI-WORKFLOWS.md](docs/AI-WORKFLOWS.md).
 
