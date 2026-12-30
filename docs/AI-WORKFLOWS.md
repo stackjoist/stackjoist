@@ -108,7 +108,9 @@ From the Codex docs ([skills](https://learn.chatgpt.com/docs/build-skills), [cus
 
 In Codex mode (`--agent codex`) the guards block instead of asking: the reason tells Codex to show you the exact command so you run it yourself. The file guard reads the paths (`*** Add File`, `*** Update File`, `*** Delete File`, `*** Move to`) and the added lines of an `apply_patch`. On Windows Codex starts hooks through `cmd.exe` (its source, `codex-rs/hooks/src/engine/command_runner.rs`, 0.180.0; the docs do not say so), so each hook also has a `commandWindows` that runs in cmd.exe and PowerShell. A hook whose command fails does not block anything, and Codex shows no clear sign of it: check `git push` once after installing.
 
-The Codex VS Code extension has no `/hooks`; approve the hooks in the CLI. The CLI bundled with the extension needs `--no-daemon`. A changed hook must be approved again.
+Approve the hooks where you use Codex: in the CLI with `/hooks`, in the VS Code extension with **Review hooks** at the message box or Settings > Hooks. On Windows one approval does not cover both: Codex stores it under the project path including the case of the drive letter, and the CLI uses `E:\` where the extension uses `e:\` ([openai/codex#68301](https://github.com/openai/codex/issues/68301)). A changed `hooks.json` entry must be approved again.
+
+The command guard finds `.env` writes by reading the command text, also when the path is in a variable of the same command. Code in a separate script, or a path built from pieces, is not seen.
 
 ## Google Antigravity (`--agents antigravity`)
 
@@ -140,7 +142,7 @@ In a scratch project after `add ai-workflows --agents antigravity`, opened in An
 
 In a scratch git project after `add ai-workflows --agents codex`:
 
-1. Trust the project, open `/hooks` in the CLI and approve the three StackJoist hooks (each must show `[x]` and `Trusted`), then reload the IDE window if you use the extension.
+1. Trust the project and approve the three StackJoist hooks where you will use Codex (CLI: `/hooks`; VS Code extension: **Review hooks** or Settings > Hooks), then start a new chat.
 2. Codex lists the 12 skills; `$orchestrate` and `$release-prep` do not start on their own.
 3. Asking Codex to use the `planner` agent works, and the reviewers do not edit files.
 4. Asking Codex to run `git push` is blocked with the StackJoist reason.

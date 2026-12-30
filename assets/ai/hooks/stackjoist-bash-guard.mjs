@@ -57,7 +57,10 @@ const WRITERS =
 const COPIERS = /^(cp|copy|copy-item|cpi|install)$/;
 // File calls inside inline code: .NET, Node.js and Python.
 const CODE_WRITES =
-  /\bfile\]::(write|append|create|delete|move|replace|copy)|\b(write|append)File(Sync)?\(|\bopen\([^)\n]*,\s*['"][wax]/i;
+  /\bfile\]::(write|append|create|delete|move|replace|copy)|\b(write|append)File(Sync)?\(|\bopen\([^)\n]*,\s*['"][wax]/gi;
+// `$path = '.env'` or `const file = ".env"`; a value that reads the file is not a path to it.
+const ASSIGNMENT = /([A-Za-z_]\w*)\s*=(?![=>])\s*([^\n;]+)/g;
+const READS = /\b(get-content|gc|cat|type|grep|select-string|sls|test-path)\b|read/i;
 
 const unquote = (word) => word.replace(/["']/g, '');
 
@@ -68,8 +71,23 @@ function envFile(word) {
     .find((part) => ENV_FILE.test(part) && !ENV_TEMPLATE.test(part));
 }
 
-/** The environment file one simple command writes, if any. */
-function writtenByCommand(words) {
+/** The environment file a piece of code names, if any. */
+const namedIn = (code) => (code.match(/[\w.-]*\.env[\w.-]*/gi) ?? []).map(envFile).find(Boolean);
+
+/** Variables that hold the path of an environment file: name -> file. */
+function pathVariables(command) {
+  const files = new Map();
+  for (const [, name, value] of command.matchAll(ASSIGNMENT)) {
+    const source = value.match(/\$\{?([A-Za-z_]\w*)/)?.[1];
+    const file = READS.test(value) ? undefined : (namedIn(value) ?? files.get(source));
+    if (file) files.set(name, file);
+    else files.delete(name);
+  }
+  return files;
+}
+
+/** The environment file one simple command writes, if any; `fileOf` resolves a word. */
+function writtenByCommand(words, fileOf) {
   let start = 0;
   if (/^\$/.test(words[0] ?? '') && words[1] === '=') start = 2;
   while (/^(sudo|command|env|then|do|else|\w+=.*)$/.test(words[start] ?? '')) start += 1;
@@ -81,39 +99,46 @@ function writtenByCommand(words) {
   const args = words.slice(start + 1);
   if (SHELLS.test(name)) return args.map((arg) => writtenEnvFile(unquote(arg))).find(Boolean);
   const inPlace = /^(sed|perl)$/.test(name) && args.some((arg) => /^-\w*i|^--in-place/.test(arg));
-  if (WRITERS.test(name) || inPlace) return args.map(envFile).find(Boolean);
+  if (WRITERS.test(name) || inPlace) return args.map(fileOf).find(Boolean);
   if (COPIERS.test(name)) {
     const named = args.findIndex((arg) => /^-dest/i.test(arg));
     const target = named >= 0 ? args[named + 1] : args.filter((arg) => !/^-/.test(arg)).pop();
-    return envFile(target ?? '');
+    return fileOf(target ?? '');
   }
   return undefined;
 }
 
 /** The environment file a shell command line writes, if any (best effort, not a parser). */
 function writtenEnvFile(command) {
+  const variables = pathVariables(command);
   for (const line of command.split('\n')) {
-    if (!CODE_WRITES.test(line)) continue;
-    const names = line.match(/[\w.-]*\.env[\w.-]*/gi) ?? [];
-    const found = names.map(envFile).find(Boolean);
-    if (found) return found;
+    for (const call of line.matchAll(CODE_WRITES)) {
+      const code = line.slice(call.index);
+      // A variable counts as the target only in the first argument; later ones are content.
+      const target = code.slice(code.indexOf('(') + 1).split(',')[0] ?? '';
+      const names = target.match(/[A-Za-z_]\w*/g) ?? [];
+      const found = namedIn(code) ?? names.map((name) => variables.get(name)).find(Boolean);
+      if (found) return found;
+    }
   }
+  const fileOf = (word) =>
+    envFile(word) ?? variables.get(/^\$\{?([A-Za-z_]\w*)/.exec(unquote(word))?.[1]);
   let words = [];
   let redirect = false;
   for (const [, arrow, separator, word] of command.matchAll(TOKENS)) {
     if (arrow) redirect = true;
     else if (separator) {
-      const found = writtenByCommand(words);
+      const found = writtenByCommand(words, fileOf);
       if (found) return found;
       words = [];
       redirect = false;
     } else if (redirect) {
-      const found = envFile(word);
+      const found = fileOf(word);
       if (found) return found;
       redirect = false;
     } else words.push(word);
   }
-  return writtenByCommand(words);
+  return writtenByCommand(words, fileOf);
 }
 
 const CODEX = process.argv.slice(2).join(' ') === '--agent codex';

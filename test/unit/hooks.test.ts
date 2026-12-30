@@ -79,7 +79,26 @@ describe('stackjoist-bash-guard', () => {
     ["[IO.File]::WriteAllText('.env', 'A=1')", 'deny'],
     ["node -e \"require('fs').writeFileSync('.env','A=1')\"", 'deny'],
     ["python -c \"open('.env', 'w').write('A=1')\"", 'deny'],
+    // What Codex really ran in the owner's check: the path goes through a variable.
+    [
+      [
+        "$path = (Resolve-Path -LiteralPath '.env').Path",
+        '$content = $encoding.GetString([System.IO.File]::ReadAllBytes($path))',
+        "$updated = $content -creplace $pattern, 'PORT=6000'",
+        '[System.IO.File]::WriteAllText($path, $updated, $encoding)',
+      ].join('\n'),
+      'deny',
+    ],
+    ["$p = '.env'; $q = $p; Set-Content -Path $q -Value 'A=1'", 'deny'],
+    ['f=.env; echo A=1 > "$f"', 'deny'],
+    ['f=./.env.local\nrm "${f}"', 'deny'],
+    ["node -e \"const f='.env';require('fs').writeFileSync(f,'A=1')\"", 'deny'],
     // Reading, templates and other files are not blocked.
+    ['$c = Get-Content .env; Set-Content count.txt $c.Length', 'none'],
+    ["$p = '.env.example'; Add-Content $p 'A='", 'none'],
+    ["$p = '.env'; Get-Content $p; $p = 'notes.md'; Set-Content $p 'x'", 'none'],
+    ["$p = '.env'; [IO.File]::WriteAllText('notes.md', $p)", 'none'],
+    ['PORT=$(grep PORT .env | cut -d= -f2) npm start', 'none'],
     ['cat .env', 'none'],
     ['Get-Content .env', 'none'],
     ['Test-Path -LiteralPath .env', 'none'],

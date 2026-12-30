@@ -334,7 +334,7 @@ export const aiWorkflows: Addon = {
         'Codex: the .env guard reads shell commands on a best-effort basis; a script that writes .env itself is not seen.',
       ],
       nextSteps: [
-        'Codex: trust this project, then open /hooks and approve the StackJoist hooks (Codex skips project hooks until then).',
+        'Codex: trust this project, then approve the StackJoist hooks (CLI: /hooks; VS Code extension: Review hooks, or Settings > Hooks). Codex skips project hooks until then; on Windows approve them in each one you use.',
         'Codex: commit .agents/skills/ and .codex/; skills load automatically, or call one with $<skill-name>.',
       ],
     },

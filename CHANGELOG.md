@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- `ai-workflows` for Codex on Windows: the hooks now run. Codex starts them through `cmd.exe`, which could not read the hook commands, so since 0.2.0 the guards and the handoff text did nothing there. Run `add ai-workflows` again, then approve the changed hooks in Codex's `/hooks`.
+- `ai-workflows` for Codex on Windows: the hooks now run. Codex starts them through `cmd.exe`, which could not read the hook commands, so since 0.2.0 the guards and the handoff text did nothing there. Run `add ai-workflows` again, then approve the changed hooks in Codex (CLI: `/hooks`; VS Code extension: Settings > Hooks; on Windows approve them in each one you use).
 - `ai-workflows`: the command guard now also blocks the usual shell ways of writing `.env` files (redirects, `tee`, `cp`, `rm`, `Set-Content`, `New-Item`, ...) in Claude Code and Codex; before, only file edits were blocked. This includes `cp .env.example .env`, which you now run yourself. Reading `.env` and changing `.env.example` still work.
 
 ### Changed (templates)
