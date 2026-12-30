@@ -331,7 +331,7 @@ export const aiWorkflows: Addon = {
       limitations: [
         'Codex: custom agents have no tool list, so the read-only reviewers are read-only by instruction only.',
         'Codex: hooks cannot ask for approval, so risky commands and edits are blocked with the reason instead; Codex calls hooks a guardrail, not a complete enforcement boundary.',
-        'Codex on Windows: the docs do not say which shell runs hook commands; the commands work in bash and PowerShell, not in cmd.exe. Check them with the manual checklist.',
+        'Codex: the .env guard reads shell commands on a best-effort basis; a script that writes .env itself is not seen.',
       ],
       nextSteps: [
         'Codex: trust this project, then open /hooks and approve the StackJoist hooks (Codex skips project hooks until then).',

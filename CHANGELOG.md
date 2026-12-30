@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- `ai-workflows` for Codex on Windows: the hooks now run. Codex starts them through `cmd.exe`, which could not read the hook commands, so since 0.2.0 the guards and the handoff text did nothing there. Run `add ai-workflows` again, then approve the changed hooks in Codex's `/hooks`.
+- `ai-workflows`: the command guard now also blocks the usual shell ways of writing `.env` files (redirects, `tee`, `cp`, `rm`, `Set-Content`, `New-Item`, ...) in Claude Code and Codex; before, only file edits were blocked. This includes `cp .env.example .env`, which you now run yourself. Reading `.env` and changing `.env.example` still work.
+
 ### Changed (templates)
 
 - `nestjs-prisma`: @nestjs/cli 12.1.0 (was 12.0.15) with @nestjs/schematics 12.1.0 (was 12.0.17). New projects use Vitest 5 (was 4), which does not support Node 25, so `engines` is now `^22.12.0 || ^24.0.0 || >=26.0.0`.

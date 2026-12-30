@@ -1,5 +1,7 @@
-import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { execa } from 'execa';
 import { describe, expect, it } from 'vitest';
 import {
   antigravityAgent,
@@ -16,6 +18,7 @@ import {
 import { sharedSkill } from '../../src/addons/ai-workflows/shared.js';
 import { parseFrontmatter } from '../../src/addons/ai-workflows/validate.js';
 import { ASSETS_ROOT, listFiles } from '../../src/core/assets.js';
+import { tempDir } from '../helpers.js';
 
 const AI = path.join(ASSETS_ROOT, 'ai');
 
@@ -105,6 +108,46 @@ describe('Codex hooks.json merge', () => {
       );
     }
   });
+
+  // Codex starts `cmd.exe /C "<command>"` on Windows unless another shell is configured.
+  const shells: Array<[string, (command: string) => [string, string[], boolean]]> = [
+    ['cmd.exe', (command) => ['cmd.exe', ['/C', `"${command}"`], true]],
+    ['PowerShell', (command) => ['powershell.exe', ['-NoProfile', '-Command', command], false]],
+  ];
+  it.runIf(process.platform === 'win32').each(shells)(
+    'runs the Windows hook commands in %s, also from a subfolder of a path with spaces',
+    async (_name, shell) => {
+      const root = path.join(await tempDir(), 'my app & co');
+      await mkdir(path.join(root, 'docs'), { recursive: true });
+      await writeFile(path.join(root, 'docs', 'PROGRESS.md'), '## Next\n\nAdd /version.\n');
+      await cp(path.join(AI, 'hooks'), path.join(root, '.codex', 'hooks'), { recursive: true });
+      await execa('git', ['init', '-q'], { cwd: root });
+      const start = (event: string, group: number, cwd: string, input: unknown): string => {
+        const command = CODEX_HOOKS[event]?.[group]?.hooks[0]?.commandWindows ?? '';
+        const [program, args, windowsVerbatimArguments] = shell(command);
+        const r = spawnSync(program, args, {
+          cwd,
+          input: JSON.stringify(input),
+          encoding: 'utf8',
+          windowsVerbatimArguments,
+        });
+        expect(r.status, r.stderr).toBe(0);
+        return r.stdout;
+      };
+      for (const cwd of [root, path.join(root, 'docs')]) {
+        const push = start('PreToolUse', 0, cwd, { tool_input: { command: 'git push' } });
+        // Codex mode denies; the Claude Code mode would ask.
+        expect(push).toContain('"permissionDecision":"deny"');
+        expect(
+          start('PreToolUse', 1, cwd, {
+            tool_input: { command: '*** Begin Patch\n*** Add File: .env\n+A=1\n*** End Patch' },
+          }),
+        ).toContain('"permissionDecision":"deny"');
+      }
+      expect(start('SessionStart', 0, root, {})).toContain('Add /version.');
+    },
+    30_000,
+  );
 
   it('reports a hooks.json without StackJoist hooks', () => {
     expect(validateCodexHooks(undefined)).toEqual(['.codex/hooks.json is missing']);

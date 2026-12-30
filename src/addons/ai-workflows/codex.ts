@@ -38,15 +38,28 @@ export function codexAgentToml(markdown: string): string {
 interface CodexHook {
   type: 'command';
   command: string;
+  commandWindows: string;
   timeout: number;
   statusMessage: string;
 }
+
+// Codex runs hooks through cmd.exe on Windows, where `$(...)` is not expanded and the hook
+// fails open. This form has no shell syntax, so cmd.exe and PowerShell both run it. argv is
+// rebuilt so the script sees `--agent codex` as if it had been started directly.
+const windowsCommand = (script: string): string =>
+  'node -e "' +
+  "const root=require('child_process').execSync('git rev-parse --show-toplevel').toString().trim();" +
+  `const file=root+'/${CODEX_HOOKS_DIR}/${script}';` +
+  "process.argv.splice(1,process.argv.length,file,'--agent','codex');" +
+  "import(require('url').pathToFileURL(file))" +
+  '"';
 
 function hook(script: string, statusMessage: string): CodexHook {
   // The project root, as in the Codex docs' examples; hooks run in the session's directory.
   return {
     type: 'command',
     command: `node "$(git rev-parse --show-toplevel)${HOOK_MARKER}${script.slice('stackjoist-'.length)}" --agent codex`,
+    commandWindows: windowsCommand(script),
     timeout: 10,
     statusMessage,
   };

@@ -71,11 +71,11 @@ Routing (`orchestrate`): S → implementer + verify; M → planner → implement
 
 ## Hooks
 
-| Hook                           | Event / matcher                                     | Behaviour                                                                                                                                                                                                                                                                            |
-| ------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `stackjoist-bash-guard.mjs`    | PreToolUse / `Bash`                                 | `ask` before push, force-push, `reset --hard`, `clean -f`, discarding all changes, amend, branch -D, publish/unpublish, Prisma reset or data-loss flags, DROP/TRUNCATE, Docker volume deletion, kubectl/terraform/helm changes, `curl … \| sh`, recursive delete outside the project |
-| `stackjoist-file-guard.mjs`    | PreToolUse / `Edit\|Write\|MultiEdit\|NotebookEdit` | `deny` edits to `.env`, `.env.local`, … (templates such as `.env.example` allowed); `ask` when new content looks like a private key or token                                                                                                                                         |
-| `stackjoist-session-start.mjs` | SessionStart                                        | Prints the "Next" section of `docs/PROGRESS.md`                                                                                                                                                                                                                                      |
+| Hook                           | Event / matcher                                     | Behaviour                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------ | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stackjoist-bash-guard.mjs`    | PreToolUse / `Bash`                                 | `ask` before push, force-push, `reset --hard`, `clean -f`, discarding all changes, amend, branch -D, publish/unpublish, Prisma reset or data-loss flags, DROP/TRUNCATE, Docker volume deletion, kubectl/terraform/helm changes, `curl … \| sh`, recursive delete outside the project; `deny` shell commands that write `.env`, `.env.local`, … (best effort; reading is allowed) |
+| `stackjoist-file-guard.mjs`    | PreToolUse / `Edit\|Write\|MultiEdit\|NotebookEdit` | `deny` edits to `.env`, `.env.local`, … (templates such as `.env.example` allowed); `ask` when new content looks like a private key or token                                                                                                                                                                                                                                     |
+| `stackjoist-session-start.mjs` | SessionStart                                        | Prints the "Next" section of `docs/PROGRESS.md`                                                                                                                                                                                                                                                                                                                                  |
 
 All hooks fail open on malformed input (they never block work by crashing); the `permissions.ask` rules are the dependable control.
 
@@ -106,7 +106,9 @@ From the Codex docs ([skills](https://learn.chatgpt.com/docs/build-skills), [cus
 | `.codex/hooks/stackjoist-*.mjs`                                | managed  | The same 3 hook scripts                                                                                                                                      |
 | `.codex/hooks.json`                                            | merged   | PreToolUse `^Bash$` and `^(apply_patch\|Edit\|Write)$`, SessionStart; your own hooks and keys are kept; commands start at `$(git rev-parse --show-toplevel)` |
 
-In Codex mode (`--agent codex`) the guards block instead of asking: the reason tells Codex to show you the exact command so you run it yourself. The file guard reads the paths (`*** Add File`, `*** Update File`, `*** Delete File`, `*** Move to`) and the added lines of an `apply_patch`. The hook commands work in bash and PowerShell, not in cmd.exe; the Codex docs do not say which shell runs them on Windows.
+In Codex mode (`--agent codex`) the guards block instead of asking: the reason tells Codex to show you the exact command so you run it yourself. The file guard reads the paths (`*** Add File`, `*** Update File`, `*** Delete File`, `*** Move to`) and the added lines of an `apply_patch`. On Windows Codex starts hooks through `cmd.exe` (its source, `codex-rs/hooks/src/engine/command_runner.rs`, 0.180.0; the docs do not say so), so each hook also has a `commandWindows` that runs in cmd.exe and PowerShell. A hook whose command fails does not block anything, and Codex shows no clear sign of it: check `git push` once after installing.
+
+The Codex VS Code extension has no `/hooks`; approve the hooks in the CLI. The CLI bundled with the extension needs `--no-daemon`. A changed hook must be approved again.
 
 ## Google Antigravity (`--agents antigravity`)
 
@@ -138,11 +140,11 @@ In a scratch project after `add ai-workflows --agents antigravity`, opened in An
 
 In a scratch git project after `add ai-workflows --agents codex`:
 
-1. Trust the project, open `/hooks` and approve the three StackJoist hooks.
+1. Trust the project, open `/hooks` in the CLI and approve the three StackJoist hooks (each must show `[x]` and `Trusted`), then reload the IDE window if you use the extension.
 2. Codex lists the 12 skills; `$orchestrate` and `$release-prep` do not start on their own.
 3. Asking Codex to use the `planner` agent works, and the reviewers do not edit files.
 4. Asking Codex to run `git push` is blocked with the StackJoist reason.
-5. Asking Codex to create `.env` is blocked; `.env.example` works.
+5. Asking Codex to create `.env` is blocked, also when it uses a shell command; `.env.example` works.
 6. A new session shows the PROGRESS "Next" text if `docs/PROGRESS.md` exists.
 
 ## Manual checklist (Claude Code)

@@ -60,6 +60,46 @@ describe('stackjoist-bash-guard', () => {
     expect(r.decision).toBe(expected);
   });
 
+  it.each([
+    ['echo A=1 > .env', 'deny'],
+    ['echo A=1 >> ./apps/api/.env.local', 'deny'],
+    ['printf "A=1" | tee -a .env', 'deny'],
+    ['cat <<EOF > ".env"\nA=1\nEOF', 'deny'],
+    ['touch .env', 'deny'],
+    ['rm -f .env', 'deny'],
+    ['cp .env.example .env', 'deny'],
+    ["sed -i 's/a/b/' .env", 'deny'],
+    ['bash -c "echo A=1 > .env"', 'deny'],
+    ['git status && echo A=1 > .env', 'deny'],
+    ['New-Item -Path .env -ItemType File -Value "PORT=3000`n" | Out-Null', 'deny'],
+    ['Set-Content -LiteralPath C:\\proj\\.env -Value "A=1"', 'deny'],
+    ['"A=1" | Out-File .env', 'deny'],
+    ['if ($true) { Add-Content .env "A=1" }', 'deny'],
+    ['Copy-Item -Destination .env -Path .env.example', 'deny'],
+    ["[IO.File]::WriteAllText('.env', 'A=1')", 'deny'],
+    ["node -e \"require('fs').writeFileSync('.env','A=1')\"", 'deny'],
+    ["python -c \"open('.env', 'w').write('A=1')\"", 'deny'],
+    // Reading, templates and other files are not blocked.
+    ['cat .env', 'none'],
+    ['Get-Content .env', 'none'],
+    ['Test-Path -LiteralPath .env', 'none'],
+    ['grep PORT .env > /dev/null 2>&1', 'none'],
+    ['git check-ignore -v .env', 'none'],
+    ['node --env-file=.env dist/server.js > server.log', 'none'],
+    ['echo A= >> .env.example', 'none'],
+    ['cp .env.example .env.sample', 'none'],
+    ['[IO.File]::AppendAllText((Resolve-Path .env.example).Path, "x")', 'none'],
+    ['touch src/env.ts', 'none'],
+    ['git commit -m "docs: explain .env"', 'none'],
+  ])('environment files: %s -> %s', async (command, expected) => {
+    for (const args of [[], ['--agent', 'codex']]) {
+      const r = await run('stackjoist-bash-guard.mjs', { tool_input: { command } }, {}, args);
+      expect(r.exitCode).toBe(0);
+      expect(r.decision).toBe(expected);
+      if (expected === 'deny') expect(r.reason).toMatch(/\.env\S* holds real secrets/);
+    }
+  });
+
   it('fails open on malformed input', async () => {
     expect(await run('stackjoist-bash-guard.mjs', 'not json')).toMatchObject({
       exitCode: 0,
