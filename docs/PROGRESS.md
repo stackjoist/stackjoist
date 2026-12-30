@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**P8 — Codex and Antigravity support: engineering done, owner checklist pending** (2026-12-14). T8.1–T8.5, T8.7 and T8.8 are done and committed locally; T8.6 (checks inside real Codex and Antigravity) is the owner's.
+**P8 — Codex and Antigravity support: engineering done, owner checklist pending** (2026-12-14). T8.1–T8.5, T8.7 and T8.8 are done and committed locally; T8.6 (checks inside the real agents) is the owner's: Antigravity passed on 2026-12-30, Codex is pending.
 
 **P7 — CI, docs, release readiness: done** (2026-12-14). `ci.yml`, `recipes.yml` (12/12 jobs) and `canary.yml` are green on GitHub. **v0.1.0 is published on npm** (by hand, see Next); `release.yml` has not run yet and takes over from the next release.
 
@@ -91,4 +91,6 @@ Nightly `recipes.yml` run #18 (2026-12-26, `3031c64`): 11 of 12 jobs PASS; NOT R
 
 Recipes runs #19 to #22 on `96be15f`: nightly #19, #20 and #21 (2026-12-27 to 2026-12-29) PASS for all four recipes on Linux and Windows. On macOS, nestjs-prisma PASS in all three, nextjs PASS in #19 and #20, vite-react PASS in #21; the other macOS jobs were NOT RUN (no runner), including express-mongoose in all three although it now ran last. So the position in the list is not the cause; the cause is unknown, and the order stays as it is. Run #22 (2026-12-30, manual, express-mongoose only) PASS on Linux, Windows and macOS, where it got a runner at once. All four recipes have now passed on all three operating systems on this commit. The weekly canary #7 (2026-12-28) PASS on Ubuntu and Windows: the pinned output matches and no bump is needed; macOS NOT RUN (no runner).
 
-Next: T8.6, the owner's checklist in Codex and Antigravity (docs/AI-WORKFLOWS.md); T8.8 (docs) is done: TESTING.md and ARCHITECTURE.md now describe the three adapters. No recipe is waiting for a macOS run; if a nightly macOS job gets no runner, run that recipe by hand.
+T8.6, Antigravity part (2026-12-30, Antigravity IDE 2.10.0 on Windows): run by the owner in a scratch express-mongoose project created with the published 0.2.1 (`add ai-workflows --agents codex,antigravity`); the answers were checked against the project's git state. 1. AGENTS.md: PASS (named section 10 and `docs/ai/policy-reference.md`). 2. Skills: PASS (the owner saw all 12 listed; `/plan-task` ran `repo-discovery`, wrote only `docs/TASKS.md` as the skill says, and stopped for approval). 3. Agents: PASS (all 6 listed; `planner` ran through `invoke_subagent`, finished, and changed no file). Not seen: the planner's closing Scope/Evidence/Verdict block, because the main agent rewrote its answer. 4. Hook input JSON: NOT RUN (for a later task). Only `planner` was run; the other 5 agents were listed, not run. Codex part: NOT RUN (not installed); its three hook scripts gave the expected results when run directly with sample input in the same project.
+
+Next: T8.6, the owner's checklist in Codex (docs/AI-WORKFLOWS.md); T8.8 (docs) is done: TESTING.md and ARCHITECTURE.md now describe the three adapters. No recipe is waiting for a macOS run; if a nightly macOS job gets no runner, run that recipe by hand.

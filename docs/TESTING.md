@@ -30,4 +30,4 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for the verified commands and the CI workfl
 - NestJS + Prisma e2e runs on PGlite locally; a real PostgreSQL server (`TEST_DATABASE_URL`) is planned for CI (P7). The Compose Postgres service is not exercised without Docker.
 - Graceful shutdown on SIGTERM is not verified on Windows (Node cannot deliver SIGTERM there; the process is killed).
 - Bun is not installed and not supported in v0.1.
-- Codex and Antigravity output is checked against their documented formats only: Codex is not installed on the dev machine, and no automated test runs inside either agent (manual checklists in AI-WORKFLOWS.md). Antigravity has no StackJoist hooks yet.
+- No automated test runs inside Codex or Antigravity; their output is checked against the documented formats (manual checklists in AI-WORKFLOWS.md). The Antigravity checklist passed once by hand (2026-12-30); Codex is not installed on the dev machine and has not been checked. Antigravity has no StackJoist hooks yet.
